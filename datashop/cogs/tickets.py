@@ -626,9 +626,7 @@ class PurchaseCategoryView(discord.ui.View):
                 title=f"{EMOJI_COMPRA} Catálogo · {label}",
                 description=(
                     f"Selecciona el producto de **{label}** que deseas comprar.\n"
-                    + ("<:emoji_100:1571655577510350888> <:emoji_102:1571655608266924104> "
-                       "<:emoji_100:1571655588629315584> <:emoji_102:1571655620728463360>\n"
-                       if category == "streaming" else "")
+                    + (f"{E['fifteen']} {E['pepe']} {E['g9']} {E['money_rain']}\n" if category == "streaming" else "")
                     + f"{EMOJI_CARGANDO} Se muestran productos disponibles y productos con stock infinito."
                 ),
                 color=discord.Color.from_str("#8B5CF6"),
@@ -770,13 +768,13 @@ class TicketPanelView(discord.ui.View):
         embed = discord.Embed(
             title="💜 Centro de ayuda DATASHOP",
             description=(
-                "1. Selecciona Soporte, Compras, Reclamación u Otros en el menú.\n"
-                "2. Completa el formulario con el asunto y los detalles.\n"
-                "3. Se abrirá un canal privado para hablar con el equipo.\n"
-                "4. Puedes consultar tus solicitudes con el botón Mis tickets.\n\n"
-                "No compartas contraseñas, tokens, códigos de acceso ni datos completos de tarjetas."
+                f"{E['mimir']} **1. Elige la opción adecuada** en el menú.\n"
+                f"{E['one']} **2. Para comprar**, selecciona categoría, producto y vendedor.\n"
+                f"{E['typing']} **3. Explica tu solicitud** con información clara.\n"
+                f"{E['check']} **4. Continúa la atención** dentro del canal privado.\n\n"
+                f"{E['x_alert']} No compartas contraseñas, códigos de acceso ni datos completos de tarjetas."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("#6D4AFF"),
         )
         embed.add_field(
             name="Qué incluir",
@@ -1445,39 +1443,64 @@ class Tickets(commands.Cog):
         set_guild_data("settings.json", ctx.guild.id, settings)
 
         embed = discord.Embed(
-            title=f"{EMOJI_REPORT} 「 Centro de Soporte 」 {EMOJI_REPORT}",
+            title=f"{E['brand']} {E['crown']} DATASHOP · CENTRO DE ATENCIÓN",
             description=(
-                "✨ Usa los apartados según lo que necesites:\n\n"
-                f"» Para comprar un artículo, presiona {EMOJI_SHOP_CART}\n"
-                f"» Para hacer una consulta, presiona {EMOJI_QUESTION}\n"
-                f"» Para reportar un problema, presiona {EMOJI_REPORT}\n"
-                f"» Para recibir tu recompensa, presiona {EMOJI_REWARD}\n"
-                f"» Para postular a Workers, presiona {EMOJI_WORKERS}\n\n"
-                "💗 **Normas:**\n"
-                "• El mal uso de este sistema puede provocar sanciones.\n"
-                "• Abre tickets solo por motivos válidos."
+                f"{E['notice']} **Bienvenido al centro oficial de tickets.**\n"
+                "Selecciona una opción y el equipo te atenderá en un canal privado.\n\n"
+                f"{E['one']} **Compras:** pulsa Comprar y elige categoría, producto y vendedor.\n"
+                f"{E['mimir']} **Soporte:** utiliza el menú para consultas, reportes, recompensas o Workers.\n"
+                f"{E['typing']} Completa la información con claridad para recibir ayuda más rápido."
             ),
-            color=discord.Color.from_str("#00E5C0"),
+            color=discord.Color.from_str("#6D4AFF"),
             timestamp=discord.utils.utcnow(),
         )
         if ctx.guild.icon:
             embed.set_thumbnail(url=ctx.guild.icon.url)
+        embed.add_field(
+            name=f"{E['money_rain']} TIENDA Y COMPRAS",
+            value=(
+                f"{E['two']} Streaming · Discord · IA\n"
+                f"{E['g9']} Pavos · Robux · Cuentas · Minecraft\n"
+                f"{E['gaming']} Consulta el precio y stock dentro del panel antes de abrir tu solicitud."
+            ),
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['admin']} SOPORTE Y COMUNIDAD",
+            value=(
+                f"{E['alliance']} Consultas y asistencia\n"
+                f"{E['ani']} Reportes y problemas\n"
+                f"{E['reward']} Recompensas y Workers"
+            ),
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['tarjeta']} PAGOS",
+            value=f"{E['paypal']} Método de pago confirmado por el vendedor\n{E['check']} Verificación manual antes de marcar el pedido como pagado.",
+            inline=False,
+        )
         staff_role_id = settings.get("staff_role_id") or self.bot.settings.staff_role_id
         try:
             staff_role = ctx.guild.get_role(int(staff_role_id)) if staff_role_id else None
         except (TypeError, ValueError):
             staff_role = None
         embed.add_field(
-            name="Personal de soporte",
-            value=staff_role.mention if staff_role else "No configurado · usa !ticket setup #categoría @rol",
+            name=f"{E['crown']} PERSONAL DE SOPORTE",
+            value=staff_role.mention if staff_role else f"{E['alert']} Sin rol configurado · usa !ticket setup #categoría @rol",
             inline=False,
         )
         embed.add_field(
-            name="📌 Recordatorio",
-            value="Recuerda ser claro y respetuoso en tu mensaje. No compartas contraseñas, tokens ni datos completos de tarjetas.",
+            name=f"{E['alerta']} SEGURIDAD Y NORMAS",
+            value=(
+                f"{E['ban']} Abre tickets solo por motivos válidos.\n"
+                f"{E['x_alert']} No compartas contraseñas, tokens ni datos completos de tarjetas.\n"
+                f"{E['base']} Respeta al personal y mantén la conversación dentro del ticket."
+            ),
             inline=False,
         )
-        embed.set_footer(text="Pulsa Comprar para elegir una categoría y un producto, o usa el menú para soporte y otras solicitudes.")
+        embed.set_footer(
+            text=f"{E['fifteen']} DATASHOP · Atención organizada y segura {E['tarjeta_alt']} {E['loading']} {E['pepe']} {E['check']}"
+        )
         await send_context(ctx, embed=embed, view=TicketPanelView(self))
 
     @commands.hybrid_command(name="ticket-product-category", description="Asigna un producto del catálogo a una categoría del panel de compra.")
