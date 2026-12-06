@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import discord
 from discord.ext import commands, tasks
 
+from datashop.emojis import STORE_EMOJIS as E
 from datashop.respond import send_context
 from datashop.storage import get_guild_data, set_guild_data
 
@@ -18,11 +19,20 @@ log = logging.getLogger("datashop.tickets")
 # Default staff role requested for this DATASHOP ticket setup.
 DEFAULT_STAFF_ROLE_ID = 1562619905780486230
 
-EMOJI_SHOP_CART = "<a:shop_cart_a:1561518116826255441>"
-EMOJI_QUESTION = "<a:emoji_19:1550144965404004502>"
-EMOJI_REPORT = "<:emoji_138:1561921833203142757>"
-EMOJI_REWARD = "<:emoji_20:1550146329915949077>"
-EMOJI_WORKERS = "<a:emoji_140:1561925621578469450>"
+EMOJI_SHOP_CART = E["one"]
+EMOJI_QUESTION = E["mimir"]
+EMOJI_REPORT = E["alert"]
+EMOJI_REWARD = E["reward"]
+EMOJI_WORKERS = E["alliance"]
+
+# Component emoji are Unicode on purpose: custom emoji IDs are used in
+# message/embed text or resolved against the current guild before use.
+TICKET_COMPONENT_EMOJIS = {
+    "support": "💬",
+    "report": "🚨",
+    "reward": "🎁",
+    "workers": "🧑‍💻",
+}
 
 
 def _get_settings(guild_id: int) -> dict:
@@ -294,7 +304,7 @@ class TicketTypeSelect(discord.ui.Select):
             discord.SelectOption(
                 label=TICKET_TYPES[key][0],
                 value=key,
-                emoji=TICKET_TYPES[key][1],
+                emoji=TICKET_COMPONENT_EMOJIS[key],
                 description=f"Abrir un ticket: {TICKET_TYPES[key][0].lower()}",
             )
             for key in PUBLIC_TICKET_TYPE_KEYS
@@ -317,13 +327,13 @@ class TicketTypeSelect(discord.ui.Select):
 # Categorías comerciales del panel de compra. Los productos se asignan con
 # !ticket product-category <ID_PRODUCTO> <categoria>.
 PURCHASE_CATEGORIES = {
-    "streaming": ("Streaming", "<:emoji_100:1571655577510350888>"),
-    "discord": ("Discord", "discordtop1"),
-    "ia": ("IA", "<:emoji_100:1571655588629315584>"),
-    "pavos": ("Pavos", "<:emoji_102:1571655620728463360>"),
-    "robux": ("Robux", "💎"),
-    "cuentas": ("Cuentas", "👤"),
-    "minecraft": ("Minecraft", "⛏️"),
+    "streaming": ("Streaming", E["one"]),
+    "discord": ("Discord", E["admin"]),
+    "ia": ("IA", E["g9"]),
+    "pavos": ("Pavos", E["gaming"]),
+    "robux": ("Robux", E["money_rain"]),
+    "cuentas": ("Cuentas", E["base"]),
+    "minecraft": ("Minecraft", E["pepe"]),
 }
 
 DEFAULT_PURCHASE_CATALOG = [
@@ -428,10 +438,10 @@ def _category_emoji(guild: discord.Guild, category: str):
     except (TypeError, ValueError, AttributeError):
         log.warning("Emoji de categoría no disponible: %s", category)
         return fallback
-EMOJI_COMPRA = "<a:Compra:1453244986291126347>"
-EMOJI_REWARD_NEW = "<a:reward:1458240286865096846>"
-EMOJI_CARGANDO = "<a:Cargando:1453113983640014860>"
-EMOJI_TARJETA = "<a:tarjeta:1453373965287293009>"
+EMOJI_COMPRA = E["brand"]
+EMOJI_REWARD_NEW = E["reward"]
+EMOJI_CARGANDO = E["loading"]
+EMOJI_TARJETA = E["tarjeta_alt"]
 
 
 class PurchaseProductSelect(discord.ui.Select):
@@ -515,7 +525,7 @@ class PurchaseSellerView(discord.ui.View):
         self.cog, self.buyer, self.category = cog, buyer, category
         self.product_id, self.product_name, self.price, self.item = product_id, product_name, price, item
         for key, label in (("chill", "Chill"), ("toji", "Toji")):
-            button = discord.ui.Button(label=label, style=discord.ButtonStyle.primary, emoji=EMOJI_COMPRA)
+            button = discord.ui.Button(label=label, style=discord.ButtonStyle.primary, emoji="🛍️")
             button.callback = self._choose(key)
             self.add_item(button)
 
@@ -693,7 +703,7 @@ class TicketPanelView(discord.ui.View):
 
     @discord.ui.button(
         label="Comprar",
-        emoji=EMOJI_COMPRA,
+        emoji="🛒",
         style=discord.ButtonStyle.success,
         custom_id="datashop:tickets:purchase",
         row=1,
@@ -1263,16 +1273,33 @@ class Tickets(commands.Cog):
             reason=f"Ticket de {label} abierto por {member} ({member.id})",
         )
         embed = discord.Embed(
-            title=f"{emoji} DATASHOP • {label}",
+            title=f"{E['brand']} {emoji} DATASHOP • {label}",
             description=(
-                f"Cliente: {member.mention}\nAsunto: **{subject.strip()[:100]}**\n\n"
+                f"{E['admin']} **Cliente:** {member.mention}\n"
+                f"{E['fifteen']} **Asunto:** {subject.strip()[:100]}\n\n"
                 f"{details.strip()[:1200]}\n\n"
-                "El equipo de soporte atenderá esta solicitud aquí. No publiques contraseñas, tokens ni datos de pago privados."
+                f"{E['notice']} El equipo de soporte atenderá esta solicitud aquí. "
+                f"No publiques contraseñas, tokens ni datos de pago privados."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("#6D4AFF"),
             timestamp=discord.utils.utcnow(),
         )
-        embed.set_footer(text=f"Ticket ID: {channel.id} • Prioridad: normal")
+        embed.add_field(
+            name=f"{E['base']} Estado",
+            value=f"{E['loading']} Abierto · Prioridad normal",
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['crown']} Cliente",
+            value=f"{member.mention}\n{member.id}",
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['tarjeta']} Protección",
+            value=f"{E['x_alert']} No compartas códigos, contraseñas ni datos completos de tarjetas.",
+            inline=False,
+        )
+        embed.set_footer(text=f"{E['alliance']} DATASHOP • Ticket {channel.id} • {E['typing']}")
         try:
             role_mentions = " ".join(role.mention for role in support_roles)
             await channel.send(
@@ -1305,7 +1332,8 @@ class Tickets(commands.Cog):
         new_name = channel.name if channel.name.startswith("cerrado-") else f"cerrado-{channel.name}"
         await channel.edit(name=new_name[:100], topic=topic)
         await channel.send(
-            f"🔒 Ticket cerrado por {member.mention}. Este canal se eliminará automáticamente en **5 segundos**."
+            f"{E['ban']} {E['check']} Ticket cerrado por {member.mention}. "
+            f"{E['typing']} Este canal se eliminará automáticamente en **5 segundos**."
         )
         await self._log_ticket_event(channel.guild, "Ticket cerrado", channel, member)
         if owner:
