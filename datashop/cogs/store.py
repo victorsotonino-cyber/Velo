@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 import discord
 from discord.ext import commands, tasks
 
+from datashop.emojis import STORE_EMOJIS as E
 from datashop.respond import send_context
 from datashop.storage import get_guild_data, set_guild_data
 
@@ -1537,16 +1538,16 @@ class Store(commands.Cog):
         reviews.append(review)
         set_guild_data("reviews.json", ctx.guild.id, reviews)
         embed = discord.Embed(
-            title="⭐ Reseña verificada",
-            description=comment,
-            color=discord.Color.from_str("#8B5CF6"),
+            title=f"{E['reward']} RESEÑA VERIFICADA {E['check']}",
+            description=f"{E['typing']} {comment}",
+            color=discord.Color.from_str("#6D4AFF"),
             timestamp=discord.utils.utcnow(),
         )
-        embed.add_field(name="Producto", value=f"{review['product']} · ID {review['product_id']}", inline=False)
-        embed.add_field(name="Valoración", value="⭐" * rating + f" ({rating}/5)", inline=True)
-        embed.add_field(name="Pedido", value=str(order.get("id")), inline=True)
+        embed.add_field(name=f"{E['one']} PRODUCTO", value=f"{review['product']} · ID {review['product_id']}", inline=False)
+        embed.add_field(name=f"{E['crown']} VALORACIÓN", value="⭐" * rating + f" ({rating}/5)", inline=True)
+        embed.add_field(name=f"{E['tarjeta']} PEDIDO", value=str(order.get("id")), inline=True)
         embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
-        embed.set_footer(text="Reseña vinculada a un pedido completado")
+        embed.set_footer(text=f"{E['alliance']} DATASHOP • Reseña de un pedido completado {E['base']}")
         await send_context(ctx, embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @shop.command(name="reviews", description="Consulta reseñas verificadas de los productos.")
@@ -1578,18 +1579,18 @@ class Store(commands.Cog):
             comment = str(row.get("comment", ""))[:180].replace("\n", " ")
             lines.append(f"{stars} **{product}**\n{comment}\nPedido: {row.get('order_id', '—')}")
         embed = discord.Embed(
-            title="⭐ Reseñas verificadas",
+            title=f"{E['brand']} RESEÑAS VERIFICADAS",
             description="\n\n".join(lines)[:4000],
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("#6D4AFF"),
         )
-        embed.add_field(name="Media", value=f"{average:.2f}/5 · {len(ratings)} reseñas", inline=False)
+        embed.add_field(name=f"{E['crown']} MEDIA", value=f"{average:.2f}/5 · {len(ratings)} reseñas", inline=False)
         if product_id:
             embed.set_footer(text=f"Filtro: {product_id}")
         else:
             embed.set_footer(text="Mostrando las 10 reseñas más recientes.")
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
-    @commands.hybrid_command(name="vouch", description="Registra una reseña o venta completada.")
+    @commands.hybrid_command(name="vouch", description="Registra una venta o experiencia completada.")
     @commands.guild_only()
     async def vouch(
         self,
@@ -1599,36 +1600,196 @@ class Store(commands.Cog):
         *,
         details: str = "Sin detalles adicionales",
     ) -> None:
+        """Create a unique, auditable vouch and publish it to the configured channel."""
         if not _is_staff(ctx):
-            await send_context(ctx, "Solo el personal autorizado puede registrar vouches.")
+            await send_context(ctx, f"{E['alert']} Solo el personal autorizado puede registrar vouches.")
             return
+
+        product = " ".join(product.split())[:120]
+        details = details.strip()[:400] or "Sin detalles adicionales"
+        if not product:
+            await send_context(ctx, f"{E['notice']} Escribe el nombre del producto.")
+            return
+
         records = get_guild_data("vouches.json", ctx.guild.id, [])
         if not isinstance(records, list):
             records = []
+        now = discord.utils.utcnow()
+        vouch_id = f"V-{secrets.token_hex(4).upper()}"
         record = {
+            "id": vouch_id,
             "buyer_id": buyer.id,
             "buyer": str(buyer),
-            "product": product[:120],
-            "details": details[:400],
+            "product": product,
+            "details": details,
             "staff_id": ctx.author.id,
             "staff": str(ctx.author),
-            "timestamp": discord.utils.utcnow().isoformat(),
+            "timestamp": now.isoformat(),
         }
         records.append(record)
-        set_guild_data("vouches.json", ctx.guild.id, records)
+        # Keep the JSON storage bounded while retaining the newest history.
+        records = records[-500:]
+        try:
+            set_guild_data("vouches.json", ctx.guild.id, records)
+        except RuntimeError:
+            log.exception("No se pudo guardar el vouch %s", vouch_id)
+            await send_context(ctx, f"{E['x_alert']} No pude guardar el vouch. No se publicó.")
+            return
+
         embed = discord.Embed(
-            title="⚡ Vouch registrado",
+            title=f"{E['brand']} {E['crown']} VOUCH CONFIRMADO {E['check']}",
             description=(
-                f"Cliente: {buyer.mention}\n"
-                f"Producto: **{product[:120]}**\n"
-                f"Detalles: {details[:400]}\n"
-                f"Registrado por: {ctx.author.mention}"
+                f"{E['reward']} **Nueva experiencia registrada en DATASHOP**\n"
+                f"{E['fifteen']} Gracias por confiar en la tienda."
             ),
-            color=discord.Color.green(),
+            color=discord.Color.from_str("#16A36A"),
+            timestamp=now,
+        )
+        embed.add_field(
+            name=f"{E['admin']} CLIENTE",
+            value=f"{buyer.mention}\nID: {buyer.id}",
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['base']} PRODUCTO",
+            value=product,
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['typing']} DETALLES",
+            value=details,
+            inline=False,
+        )
+        embed.add_field(
+            name=f"{E['crown']} ATENDIDO POR",
+            value=ctx.author.mention,
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['tarjeta']} CÓDIGO",
+            value=f"\u200b{vouch_id}",
+            inline=True,
+        )
+        embed.set_thumbnail(url=buyer.display_avatar.url)
+        embed.set_footer(text=f"{E['alliance']} DATASHOP • Historial de ventas {E['money_rain']} {E['pepe']}")
+        
+        settings = _settings(ctx)
+        configured_channel_id = settings.get("vouch_channel_id")
+        destination = ctx.channel
+        if configured_channel_id:
+            try:
+                configured_channel = ctx.guild.get_channel(int(configured_channel_id))
+            except (TypeError, ValueError):
+                configured_channel = None
+            if isinstance(configured_channel, discord.TextChannel):
+                destination = configured_channel
+
+        try:
+            posted = await destination.send(
+                embed=embed,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except discord.HTTPException:
+            log.exception("Vouch %s guardado, pero no se pudo publicar en el canal %s", vouch_id, destination.id)
+            await send_context(
+                ctx,
+                f"{E['alert']} El vouch **{vouch_id}** quedó guardado, pero no pude publicarlo en {destination.mention}. "
+                "Revisa que tenga permiso para enviar mensajes y enlaces.",
+                ephemeral=ctx.interaction is not None,
+            )
+            return
+
+        if destination.id != ctx.channel.id:
+            await send_context(
+                ctx,
+                f"{E['check']} Vouch **{vouch_id}** publicado en {destination.mention}.",
+                ephemeral=ctx.interaction is not None,
+            )
+
+    @commands.hybrid_command(name="vouches", description="Consulta los vouches recientes de la tienda.")
+    @commands.guild_only()
+    async def list_vouches(
+        self,
+        ctx: commands.Context,
+        buyer: discord.Member | None = None,
+    ) -> None:
+        records = get_guild_data("vouches.json", ctx.guild.id, [])
+        if not isinstance(records, list):
+            records = []
+        valid = [row for row in records if isinstance(row, dict)]
+        if buyer is not None:
+            valid = [row for row in valid if str(row.get("buyer_id", "")) == str(buyer.id)]
+
+        recent = list(reversed(valid[-10:]))
+        heading = f" del cliente {buyer.mention}" if buyer else " de toda la tienda"
+        description_lines = []
+        for row in recent:
+            code = str(row.get("id", "VOUCH"))[:24]
+            product = str(row.get("product", "Producto"))[:100]
+            details = " ".join(str(row.get("details", "")).split())[:140]
+            buyer_id = str(row.get("buyer_id", ""))
+            staff_id = str(row.get("staff_id", ""))
+            buyer_text = f"<@{buyer_id}>" if buyer_id.isdigit() else str(row.get("buyer", "Cliente"))[:80]
+            staff_text = f"<@{staff_id}>" if staff_id.isdigit() else str(row.get("staff", "Staff"))[:80]
+            description_lines.append(
+                f"{E['check']} **{code}** · **{product}**\n"
+                f"Cliente: {buyer_text} · Staff: {staff_text}\n"
+                f"{E['typing']} {details or 'Sin detalles adicionales'}"
+            )
+
+        embed = discord.Embed(
+            title=f"{E['brand']} HISTORIAL DE VOUCHES",
+            description="\n\n".join(description_lines) or f"{E['notice']} Todavía no hay vouches para mostrar.",
+            color=discord.Color.from_str("#6D4AFF"),
             timestamp=discord.utils.utcnow(),
         )
-        embed.set_footer(text=f"DATASHOP • Venta registrada #{len(records)}")
-        await send_context(ctx, embed=embed)
+        embed.add_field(
+            name=f"{E['crown']} TOTAL REGISTRADO",
+            value=str(len(valid)),
+            inline=True,
+        )
+        embed.add_field(
+            name=f"{E['base']} MOSTRANDO",
+            value=f"{len(recent)} de {len(valid)}",
+            inline=True,
+        )
+        embed.set_footer(text=f"{E['alliance']} DATASHOP • Vouches guardados y verificables {E['money_rain']}")
+        await send_context(
+            ctx,
+            embed=embed,
+            ephemeral=ctx.interaction is not None,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    @commands.hybrid_command(name="vouch-channel", description="Configura el canal público donde se publicarán los vouches.")
+    @commands.guild_only()
+    async def set_vouch_channel(self, ctx: commands.Context, channel: discord.TextChannel) -> None:
+        if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_guild:
+            await send_context(ctx, f"{E['alert']} Necesitas Gestionar servidor para configurar este canal.")
+            return
+        settings = _settings(ctx)
+        settings["vouch_channel_id"] = channel.id
+        try:
+            set_guild_data("settings.json", ctx.guild.id, settings)
+        except RuntimeError:
+            await send_context(ctx, f"{E['x_alert']} No pude guardar el canal de vouches.")
+            return
+        await send_context(ctx, f"{E['check']} Los próximos vouches se publicarán en {channel.mention}.")
+
+    @commands.hybrid_command(name="vouch-channel-reset", description="Quita el canal dedicado de vouches.")
+    @commands.guild_only()
+    async def reset_vouch_channel(self, ctx: commands.Context) -> None:
+        if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_guild:
+            await send_context(ctx, f"{E['alert']} Necesitas Gestionar servidor para cambiar este ajuste.")
+            return
+        settings = _settings(ctx)
+        settings.pop("vouch_channel_id", None)
+        try:
+            set_guild_data("settings.json", ctx.guild.id, settings)
+        except RuntimeError:
+            await send_context(ctx, f"{E['x_alert']} No pude guardar el cambio.")
+            return
+        await send_context(ctx, f"{E['check']} Los vouches volverán a publicarse en el canal donde uses el comando.")
 
 
 async def setup(bot: commands.Bot) -> None:
