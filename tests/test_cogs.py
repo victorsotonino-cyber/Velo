@@ -321,7 +321,8 @@ class CommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
                 "help", "ping", "serverinfo", "userinfo",
                 "ban", "unban", "kick", "timeout", "untimeout", "warn", "warnings", "clear", "purge-user",
                 "slowmode", "lock", "unlock", "nick", "role",
-                "ticket", "shop", "vouch", "suggestion", "poll", "legit", "botconfig",
+                "ticket", "shop", "vouch", "vouches", "vouch-channel", "vouch-channel-reset",
+                "suggestion", "poll", "legit", "botconfig",
                 "afk", "remind", "reminders", "reminder-cancel", "rank", "leaderboard",
                 "giveaway", "say", "announce",
             }
