@@ -116,7 +116,7 @@ class DataShopBot(commands.Bot):
             await self.change_presence(
                 activity=discord.Activity(
                     type=discord.ActivityType.watching,
-                    name=f"DATASHOP | {self.settings.prefix}help",
+                    name=f"EXPRESS MARKET | {self.settings.prefix}help",
                 ),
                 status=discord.Status.online,
             )
