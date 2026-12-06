@@ -97,7 +97,8 @@ class ProductionExtensionLoadingTests(unittest.IsolatedAsyncioTestCase):
     async def test_production_setup_hook_loads_every_extension(self) -> None:
         bot = DataShopBot(make_settings(scope="global", guild_id=None))
         try:
-            await bot.setup_hook()
+            with patch.object(bot, "sync_application_commands", new_callable=AsyncMock):
+                await bot.setup_hook()
             expected = {
                 "datashop.cogs.general",
                 "datashop.cogs.moderation",
