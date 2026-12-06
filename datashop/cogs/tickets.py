@@ -16,7 +16,7 @@ from datashop.storage import get_guild_data, set_guild_data
 
 log = logging.getLogger("datashop.tickets")
 
-# Default staff role requested for this DATASHOP ticket setup.
+# Default staff role requested for this EXPRESS MARKET ticket setup.
 DEFAULT_STAFF_ROLE_ID = 1562619905780486230
 
 EMOJI_SHOP_CART = E["one"]
@@ -28,11 +28,19 @@ EMOJI_WORKERS = E["alliance"]
 # Component emoji are Unicode on purpose: custom emoji IDs are used in
 # message/embed text or resolved against the current guild before use.
 TICKET_COMPONENT_EMOJIS = {
-    "support": "💬",
-    "report": "🚨",
-    "reward": "🎁",
-    "workers": "🧑‍💻",
+    # Use the shop's custom emoji IDs in the dropdown, not generic Unicode icons.
+    "support": E["mimir"],
+    "report": E["alert"],
+    "reward": E["reward"],
+    "workers": E["alliance"],
 }
+
+
+def _ticket_option_emoji(key: str) -> discord.PartialEmoji:
+    """Build a Discord custom emoji payload for a ticket select option."""
+    raw = TICKET_COMPONENT_EMOJIS[key]
+    return discord.PartialEmoji.from_str(raw)
+
 
 
 def _get_settings(guild_id: int) -> dict:
@@ -304,7 +312,7 @@ class TicketTypeSelect(discord.ui.Select):
             discord.SelectOption(
                 label=TICKET_TYPES[key][0],
                 value=key,
-                emoji=TICKET_COMPONENT_EMOJIS[key],
+                emoji=_ticket_option_emoji(key),
                 description=f"Abrir un ticket: {TICKET_TYPES[key][0].lower()}",
             )
             for key in PUBLIC_TICKET_TYPE_KEYS
