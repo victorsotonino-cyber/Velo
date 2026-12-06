@@ -13,6 +13,7 @@ from datashop.config import Settings
 from datashop.cogs.tickets import DEFAULT_STAFF_ROLE_ID, PUBLIC_TICKET_TYPE_KEYS, TICKET_TYPES, Tickets, TicketPanelView, TicketRatingView, _build_html_transcript, _canned_reply_key, _is_ticket, _parse_inactivity_minutes, _staff_role_ids
 from datashop.cogs.community import LEGIT_INITIAL_COUNT, LegitVoteView, _legit_display_count, _legit_yes_count, _normalize_legit_votes
 from datashop.cogs.store import ShopPanelView, _safe_int, _safe_money
+from datashop.emojis import STORE_EMOJIS
 
 
 
@@ -64,6 +65,23 @@ class CommandSyncFallbackTests(unittest.IsolatedAsyncioTestCase):
                 sync.assert_awaited_once_with()
         finally:
             await bot.close()
+
+
+class StoreEmojiCatalogTests(unittest.TestCase):
+    def test_all_store_emojis_are_registered_once(self) -> None:
+        self.assertEqual(len(STORE_EMOJIS), 26)
+        ids = [value.rsplit(":", 1)[-1].rstrip(">") for value in STORE_EMOJIS.values()]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(value.startswith("<") and value.endswith(">") for value in STORE_EMOJIS.values()))
+
+    def test_purchase_and_ticket_components_use_unicode_emoji(self) -> None:
+        view = TicketPanelView(SimpleNamespace())
+        for child in view.children:
+            if isinstance(child, discord.ui.Button):
+                self.assertIsNone(child.emoji.id)
+        selector = next(child for child in view.children if isinstance(child, discord.ui.Select))
+        self.assertTrue(all(option.emoji.id is None for option in selector.options))
+        view.stop()
 
 
 class StoreInputSafetyTests(unittest.TestCase):
@@ -188,19 +206,15 @@ class TicketPanelBrandingTests(unittest.TestCase):
             list(PUBLIC_TICKET_TYPE_KEYS),
         )
         self.assertEqual(
-            [option.emoji.id for option in selector.options],
-            [
-                1550144965404004502,
-                1561921833203142757,
-                1550146329915949077,
-                1561925621578469450,
-            ],
+            [str(option.emoji) for option in selector.options],
+            ["💬", "🚨", "🎁", "🧑‍💻"],
         )
         purchase_button = next(
             child for child in view.children
             if isinstance(child, discord.ui.Button) and child.label == "Comprar"
         )
-        self.assertEqual(purchase_button.emoji.id, 1453244986291126347)
+        self.assertEqual(str(purchase_button.emoji), "🛒")
+        self.assertIsNone(purchase_button.emoji.id)
         self.assertEqual(TICKET_TYPES["purchase"][0], "Comprar un artículo")
         self.assertEqual(TICKET_TYPES["support"][0], "Hacer una consulta")
         self.assertEqual(TICKET_TYPES["report"][0], "Reportar un problema")
