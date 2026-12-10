@@ -748,7 +748,7 @@ class PurchaseCategoryView(discord.ui.View):
                 ),
                 color=discord.Color.from_str(THEME_COLOR_HEX),
             )
-            embed.set_footer(text="{BRAND_NAME} · Compra segura")
+            embed.set_footer(text=f"{BRAND_NAME} · Compra segura")
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
         return callback
 
@@ -1439,7 +1439,7 @@ class Tickets(commands.Cog):
         )
         embed.add_field(
             name=f"{E['base']} Estado / Status",
-            value=f"{E['loading']} Open · Normal",
+            value=f"{E['loading']} {'Open' if language == 'en' else 'Abierto'} · {'Normal' if language == 'es' else 'Normal'}",
             inline=True,
         )
         embed.add_field(
