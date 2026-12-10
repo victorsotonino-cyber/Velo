@@ -1,0 +1,6 @@
+"""Shared brand identity for Grim Market."""
+
+BRAND_NAME = "GRIM MARKET"
+THEME_COLOR_HEX = "#00D68F"
+THEME_BACKGROUND_HEX = "#07110D"
+THEME_PANEL_HEX = "#111B16"
