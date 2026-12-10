@@ -1661,28 +1661,6 @@ class Tickets(commands.Cog):
             embed.set_thumbnail(url=ctx.guild.icon.url)
         await send_context(ctx, embed=embed, view=TicketPanelView(self))
 
-    @ticket.command(name="banner", description="Configura el banner HTTPS del panel de tickets.")
-    @commands.guild_only()
-    async def set_ticket_banner(self, ctx: commands.Context, *, image_url: str) -> None:
-        if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_guild:
-            await send_context(ctx, f"{E['alert']} Necesitas Gestionar servidor para cambiar el banner.")
-            return
-        settings = _get_settings(ctx.guild.id)
-        clean_url = image_url.strip()
-        if clean_url.casefold() in {"off", "reset", "none", "quitar"}:
-            settings.pop("ticket_banner_url", None)
-            set_guild_data("settings.json", ctx.guild.id, settings)
-            await send_context(ctx, f"{E['check']} Banner del panel desactivado.")
-            return
-        parsed = urlparse(clean_url)
-        if parsed.scheme != "https" or not parsed.netloc or len(clean_url) > 500:
-            await send_context(ctx, f"{E['alert']} Usa un enlace HTTPS válido de una imagen.")
-            return
-        settings["ticket_banner_url"] = clean_url
-        set_guild_data("settings.json", ctx.guild.id, settings)
-        await send_context(ctx, f"{E['check']} Banner guardado. Vuelve a usar `!ticket setup` para publicar el panel actualizado.")
-
-
     @commands.hybrid_command(name="ticket-product-category", description="Asigna un producto del catálogo a una categoría del panel de compra.")
     @commands.guild_only()
     async def set_product_category(self, ctx: commands.Context, product_id: str, category: str) -> None:
