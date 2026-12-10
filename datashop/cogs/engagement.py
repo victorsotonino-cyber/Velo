@@ -9,6 +9,7 @@ import discord
 from discord.ext import commands, tasks
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 from datashop.storage import get_guild_data, set_guild_data
 
 
@@ -161,7 +162,7 @@ class Engagement(commands.Cog):
                     f"Premio: **{str(item.get('prize', 'Premio'))[:200]}**\n"
                     + (f"Ganador(es): {', '.join(f'<@{user_id}>' for user_id in winners)}" if winners else "No hubo participantes elegibles.")
                 ),
-                color=discord.Color.from_str("#8B5CF6"),
+                color=discord.Color.from_str("THEME_COLOR_HEX"),
             )
             embed.set_footer(text="Participación gratuita · No era necesario comprar nada.")
             await message.edit(embed=embed)
@@ -235,7 +236,7 @@ class Engagement(commands.Cog):
         embed = discord.Embed(
             title="⏰ Tus recordatorios",
             description="\n\n".join(lines) if lines else "No tienes recordatorios pendientes.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -273,7 +274,7 @@ class Engagement(commands.Cog):
         embed = discord.Embed(
             title=f"🏆 Nivel · {target.display_name}",
             description=f"**Nivel:** {level}\n**XP total:** {xp}\n**XP para el siguiente nivel:** {needed}",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_thumbnail(url=target.display_avatar.url)
         embed.add_field(name="Progreso", value=f"{max(0, xp - previous_threshold)}/{max(1, next_threshold - previous_threshold)} XP")
@@ -302,7 +303,7 @@ class Engagement(commands.Cog):
         embed = discord.Embed(
             title="🏆 Ranking de niveles",
             description="\n".join(lines) if lines else "Todavía no hay experiencia registrada.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -341,7 +342,7 @@ class Engagement(commands.Cog):
                 f"**Finaliza:** <t:{int(end_at.timestamp())}:R>\n\n"
                 "Reacciona con 🎉 para participar.\n**No hace falta comprar nada para participar.**"
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_footer(text=f"Organizado por {ctx.author.display_name}")
         message = await ctx.send(embed=embed)
@@ -424,7 +425,7 @@ class Engagement(commands.Cog):
             ("🎊 Nuevos ganadores: " + ", ".join(f"<@{uid}>" for uid in winners)) if winners else "No quedan participantes elegibles.",
         )
 
-    @commands.hybrid_command(name="say", description="Publica un mensaje como DATASHOP.")
+    @commands.hybrid_command(name="say", description="Publica un mensaje como GRIM MARKET.")
     @commands.guild_only()
     async def say(self, ctx: commands.Context, *, text: str) -> None:
         if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_messages:
@@ -448,7 +449,7 @@ class Engagement(commands.Cog):
         embed = discord.Embed(
             title=title.strip(),
             description=description.strip(),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         embed.set_footer(text=f"Anuncio de {ctx.guild.name}")
