@@ -44,7 +44,7 @@ def _configuration_panel_embed(bot: commands.Bot, guild: discord.Guild) -> disco
             "o **Administrador** pueden aplicar cambios.\n\n"
             "Los cambios se guardan por servidor y se aplican sin reiniciar el bot."
         ),
-        color=discord.Color.from_str("THEME_COLOR_HEX"),
+        color=discord.Color.from_str(THEME_COLOR_HEX),
         timestamp=discord.utils.utcnow(),
     )
     if guild.icon:
@@ -290,7 +290,7 @@ class Configuration(commands.Cog):
         embed = discord.Embed(
             title=title[:250],
             description=description[:3800],
-            color=color or discord.Color.from_str("THEME_COLOR_HEX"),
+            color=color or discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         try:
@@ -329,7 +329,7 @@ class Configuration(commands.Cog):
         embed = discord.Embed(
             title="GRIM MARKET • Configuración",
             description="\n".join(lines),
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -672,7 +672,7 @@ class Configuration(commands.Cog):
             try:
                 welcome_color = discord.Color.from_str(color_raw)
             except (ValueError, TypeError):
-                welcome_color = discord.Color.from_str("THEME_COLOR_HEX")
+                welcome_color = discord.Color.from_str(THEME_COLOR_HEX)
             embed = discord.Embed(
                 title=str(settings.get("welcome_title") or "👋 ¡Bienvenido/a!")[:256],
                 description=rendered[:4000],
