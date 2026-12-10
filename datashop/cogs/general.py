@@ -4,13 +4,14 @@ import discord
 from discord.ext import commands
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 
 
 class General(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @commands.hybrid_command(name="help", description="Muestra los comandos de DATASHOP.")
+    @commands.hybrid_command(name="help", description="Muestra los comandos de GRIM MARKET.")
     async def help_command(self, ctx: commands.Context) -> None:
         names = sorted(
             command.qualified_name
@@ -19,26 +20,26 @@ class General(commands.Cog):
         )
         slash = sorted(command.name for command in self.bot.tree.get_commands())
         embed = discord.Embed(
-            title="DATASHOP | Centro de ayuda",
+            title="GRIM MARKET | Centro de ayuda",
             description=(
                 "Bot de tienda y comunidad.\n"
                 f"Prefijo actual: {self.bot.settings.prefix}\n"
                 "Los comandos híbridos también están disponibles con prefijo."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.add_field(name="Comandos con prefijo", value=", ".join(names[:35]) or "Sin comandos", inline=False)
         embed.add_field(name="Comandos slash", value=", ".join("/" + name for name in slash[:25]) or "Sin comandos", inline=False)
-        embed.set_footer(text="DATASHOP • Python + discord.py")
+        embed.set_footer(text="GRIM MARKET • Python + discord.py")
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
-    @commands.hybrid_command(name="ping", description="Comprueba la latencia de DATASHOP.")
+    @commands.hybrid_command(name="ping", description="Comprueba la latencia de GRIM MARKET.")
     async def ping(self, ctx: commands.Context) -> None:
         gateway_ms = round(self.bot.latency * 1000)
         embed = discord.Embed(
-            title="🏓 DATASHOP | Pong",
+            title="🏓 GRIM MARKET | Pong",
             description=f"Gateway: {gateway_ms} ms",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         if ctx.interaction:
             response_ms = max(
@@ -56,7 +57,7 @@ class General(commands.Cog):
             return
         embed = discord.Embed(
             title=f"Información del servidor • {guild.name}",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
@@ -75,7 +76,7 @@ class General(commands.Cog):
             return
         embed = discord.Embed(
             title=f"Información de usuario • {member}",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_thumbnail(url=member.display_avatar.url)
         embed.add_field(name="ID", value=str(member.id), inline=True)
