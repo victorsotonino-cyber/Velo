@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 
 log = logging.getLogger("datashop.templane")
 
@@ -64,7 +65,7 @@ class Template(commands.Cog):
                     permissions=discord.Permissions.none(),
                     hoist=name in {"STAFF", "SOPORTE", "MODERADOR", "ADMIN", "COORDINADOR", "MANAGER", "OWNER"},
                     mentionable=name in {"BUYER", "SELLER", "STAFF"},
-                    reason="DATASHOP: configuración de plantilla",
+                    reason="GRIM MARKET: configuración de plantilla",
                 )
                 created_roles += 1
             except discord.Forbidden:
@@ -79,7 +80,7 @@ class Template(commands.Cog):
                 try:
                     category = await guild.create_category(
                         category_name,
-                        reason="DATASHOP: configuración de plantilla",
+                        reason="GRIM MARKET: configuración de plantilla",
                     )
                     created_categories += 1
                 except discord.Forbidden:
@@ -94,7 +95,7 @@ class Template(commands.Cog):
                 if existing is not None:
                     if existing.category_id != category.id:
                         try:
-                            await existing.edit(category=category, reason="DATASHOP: organizar plantilla")
+                            await existing.edit(category=category, reason="GRIM MARKET: organizar plantilla")
                         except discord.HTTPException:
                             log.warning("No se pudo mover el canal %s", channel_name)
                     continue
@@ -102,7 +103,7 @@ class Template(commands.Cog):
                     await guild.create_text_channel(
                         channel_name,
                         category=category,
-                        reason="DATASHOP: configuración de plantilla",
+                        reason="GRIM MARKET: configuración de plantilla",
                     )
                     created_channels += 1
                 except discord.Forbidden:
@@ -112,13 +113,13 @@ class Template(commands.Cog):
                     log.exception("No se pudo crear el canal %s", channel_name)
 
         embed = discord.Embed(
-            title="DATASHOP • Plantilla creada",
+            title="GRIM MARKET • Plantilla creada",
             description=(
                 "La estructura ya está preparada. Puedes cambiar el orden, nombres y permisos "
                 "desde los ajustes de tu servidor. Los roles se crean sin permisos administrativos "
                 "automáticos por seguridad."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.add_field(name="Roles nuevos", value=str(created_roles), inline=True)
         embed.add_field(name="Roles existentes", value=str(existing_roles), inline=True)
