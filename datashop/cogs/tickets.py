@@ -6,6 +6,7 @@ import io
 import logging
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 
 import discord
 from discord.ext import commands, tasks
@@ -13,6 +14,7 @@ from discord.ext import commands, tasks
 from datashop.emojis import STORE_EMOJIS as E
 from datashop.respond import send_context
 from datashop.storage import get_guild_data, set_guild_data
+from datashop.theme import BRAND_NAME, THEME_COLOR_HEX
 
 log = logging.getLogger("datashop.tickets")
 
@@ -28,8 +30,9 @@ EMOJI_WORKERS = E["alliance"]
 # Component emoji are Unicode on purpose: custom emoji IDs are used in
 # message/embed text or resolved against the current guild before use.
 TICKET_COMPONENT_EMOJIS = {
-    # Use the shop's custom emoji IDs in the dropdown, not generic Unicode icons.
     "support": E["mimir"],
+    "replacement": E["reward"],
+    "missing": E["alert"],
     "report": E["alert"],
     "reward": E["reward"],
     "workers": E["alliance"],
@@ -141,17 +144,70 @@ def _staff_role_ids(
 
 
 TICKET_TYPES = {
-    # The first five are the public options shown in the redesigned panel.
     "purchase": ("Comprar un artículo", EMOJI_SHOP_CART),
-    "support": ("Hacer una consulta", EMOJI_QUESTION),
+    "support": ("Soporte", EMOJI_QUESTION),
+    "replacement": ("Reemplazo", EMOJI_REWARD),
+    "missing": ("Pedido no recibido", EMOJI_REPORT),
+    # Legacy ticket types remain recognized so existing routes and tickets keep working.
     "report": ("Reportar un problema", EMOJI_REPORT),
     "reward": ("Recibir una recompensa", EMOJI_REWARD),
     "workers": ("Postular a Workers", EMOJI_WORKERS),
-    # Legacy ticket values stay recognized so existing routes/tickets keep working.
     "refund": ("Reclamación", EMOJI_REPORT),
     "other": ("Otros", EMOJI_QUESTION),
 }
-PUBLIC_TICKET_TYPE_KEYS = ("support", "report", "reward", "workers")
+PUBLIC_TICKET_TYPE_KEYS = ("support", "replacement", "missing")
+
+TICKET_MENU_TEXT = {
+    "es": {
+        "support": ("Soporte", "Ayuda general o consultas"),
+        "replacement": ("Reemplazo", "Solicitar el reemplazo de un producto"),
+        "missing": ("Pedido no recibido", "Informar que tu pedido no llegó"),
+    },
+    "en": {
+        "support": ("Support", "General help or questions"),
+        "replacement": ("Replacement", "Request a product replacement"),
+        "missing": ("Order not received", "Report an order that did not arrive"),
+    },
+}
+
+TICKET_LANGUAGE_COPY = {
+    "es": {
+        "select_type": "Selecciona ticket",
+        "type_description": "Elige el motivo de tu solicitud. Se abrirá un formulario privado.",
+        "modal_title": "Ticket",
+        "subject": "Asunto",
+        "subject_hint": "Resume tu solicitud",
+        "details": "Descripción",
+        "details_hint": "Explica lo que necesitas. No incluyas contraseñas ni tokens.",
+        "customer": "Cliente",
+        "request": "Asunto",
+        "protection": "Seguridad",
+        "protection_text": "No compartas contraseñas, tokens ni datos completos de tarjetas.",
+        "welcome": "El equipo de soporte atenderá esta solicitud aquí.",
+        "opened": "Tu ticket está listo:",
+    },
+    "en": {
+        "select_type": "Select ticket",
+        "type_description": "Choose the reason for your request. A private form will open.",
+        "modal_title": "Ticket",
+        "subject": "Subject",
+        "subject_hint": "Summarize your request",
+        "details": "Description",
+        "details_hint": "Explain what you need. Do not include passwords or tokens.",
+        "customer": "Customer",
+        "request": "Subject",
+        "protection": "Security",
+        "protection_text": "Never share passwords, tokens, or full payment card details.",
+        "welcome": "The support team will handle this request here.",
+        "opened": "Your ticket is ready:",
+    },
+}
+
+def _localized_ticket_label(ticket_type: str, language: str) -> str:
+    language = language if language in TICKET_MENU_TEXT else "es"
+    return TICKET_MENU_TEXT.get(
+        language, {}
+    ).get(ticket_type, (TICKET_TYPES.get(ticket_type, TICKET_TYPES["support"])[0], ""))[0]
 TICKET_PRIORITIES = {
     "low": ("Baja", "🟢"),
     "normal": ("Normal", "🟡"),
@@ -260,20 +316,23 @@ footer {{ margin-top:24px; color:var(--muted); font-size:12px; }}
 
 
 class TicketRequestModal(discord.ui.Modal):
-    def __init__(self, cog: "Tickets", ticket_type: str) -> None:
-        label = TICKET_TYPES.get(ticket_type, TICKET_TYPES["support"])[0]
-        super().__init__(title=f"Abrir ticket · {label}", timeout=300)
+    def __init__(self, cog: "Tickets", ticket_type: str, *, language: str = "es") -> None:
+        language = language if language in TICKET_LANGUAGE_COPY else "es"
+        copy = TICKET_LANGUAGE_COPY[language]
+        label = _localized_ticket_label(ticket_type, language)
+        super().__init__(title=f"{copy['modal_title']} · {label}"[:45], timeout=300)
         self.cog = cog
         self.ticket_type = ticket_type if ticket_type in TICKET_TYPES else "support"
+        self.language = language
         self.subject = discord.ui.TextInput(
-            label="Asunto",
-            placeholder="Resume tu consulta",
+            label=copy["subject"],
+            placeholder=copy["subject_hint"],
             min_length=3,
             max_length=100,
         )
         self.details = discord.ui.TextInput(
-            label="Descripción",
-            placeholder="Explica lo que necesitas. No incluyas contraseñas ni tokens.",
+            label=copy["details"],
+            placeholder=copy["details_hint"],
             style=discord.TextStyle.paragraph,
             min_length=5,
             max_length=1200,
@@ -293,43 +352,93 @@ class TicketRequestModal(discord.ui.Modal):
                 ticket_type=self.ticket_type,
                 subject=str(self.subject),
                 details=str(self.details),
+                language=self.language,
             )
         except discord.HTTPException:
             log.exception("No se pudo crear un ticket para el usuario %s", interaction.user.id)
             channel = None
         if channel is None:
-            await interaction.followup.send(
-                "No pude crear el ticket. Comprueba si ya alcanzaste tu límite, si estás bloqueado o si faltan permisos.",
-                ephemeral=True,
+            message = (
+                "I could not create the ticket. Check your open-ticket limit, blacklist status, and bot permissions."
+                if self.language == "en"
+                else "No pude crear el ticket. Comprueba tu límite de tickets, si estás bloqueado y los permisos del bot."
             )
+            await interaction.followup.send(message, ephemeral=True)
         else:
-            await interaction.followup.send(f"Tu ticket está listo: {channel.mention}", ephemeral=True)
+            prefix = TICKET_LANGUAGE_COPY[self.language]["opened"]
+            await interaction.followup.send(f"{prefix} {channel.mention}", ephemeral=True)
 
 
 class TicketTypeSelect(discord.ui.Select):
-    def __init__(self, cog: "Tickets") -> None:
+    def __init__(self, cog: "Tickets", *, language: str = "es") -> None:
+        self.cog = cog
+        self.language = language if language in TICKET_LANGUAGE_COPY else "es"
+        menu = TICKET_MENU_TEXT[self.language]
         options = [
             discord.SelectOption(
-                label=TICKET_TYPES[key][0],
+                label=menu[key][0],
                 value=key,
                 emoji=_ticket_option_emoji(key),
-                description=f"Abrir un ticket: {TICKET_TYPES[key][0].lower()}",
+                description=menu[key][1],
             )
             for key in PUBLIC_TICKET_TYPE_KEYS
         ]
+        placeholder = "Select a ticket type…" if self.language == "en" else "Selecciona el tipo de ticket…"
         super().__init__(
-            placeholder="Selecciona el tipo de ticket…",
+            placeholder=placeholder,
             min_values=1,
             max_values=1,
             options=options,
-            custom_id="datashop:tickets:type",
+            custom_id=f"grim-market:tickets:type:{self.language}",
             row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.send_modal(
+            TicketRequestModal(self.cog, self.values[0], language=self.language)
+        )
+
+
+class TicketLanguageSelect(discord.ui.Select):
+    def __init__(self, cog: "Tickets") -> None:
+        super().__init__(
+            placeholder="Selecciona tu idioma / Select your language",
+            min_values=1,
+            max_values=1,
+            options=[
+                discord.SelectOption(label="Español", value="es", emoji="🇪🇸", description="Continuar en español"),
+                discord.SelectOption(label="English", value="en", emoji="🇬🇧", description="Continue in English"),
+            ],
+            custom_id="grim-market:tickets:language-select",
         )
         self.cog = cog
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_modal(TicketRequestModal(self.cog, self.values[0]))
+        language = self.values[0]
+        copy = TICKET_LANGUAGE_COPY[language]
+        embed = discord.Embed(
+            title=f"{E['brand']} {copy['select_type']}",
+            description=copy["type_description"],
+            color=discord.Color.from_str(THEME_COLOR_HEX),
+        )
+        embed.set_footer(text=f"{E['alliance']} {BRAND_NAME} • Customer support")
+        await interaction.response.send_message(
+            embed=embed,
+            view=TicketCategoryView(self.cog, language=language),
+            ephemeral=True,
+        )
 
+
+class TicketLanguageView(discord.ui.View):
+    def __init__(self, cog: "Tickets") -> None:
+        super().__init__(timeout=180)
+        self.add_item(TicketLanguageSelect(cog))
+
+
+class TicketCategoryView(discord.ui.View):
+    def __init__(self, cog: "Tickets", *, language: str = "es") -> None:
+        super().__init__(timeout=180)
+        self.add_item(TicketTypeSelect(cog, language=language))
 
 
 # Categorías comerciales del panel de compra. Los productos se asignan con
