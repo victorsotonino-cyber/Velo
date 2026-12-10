@@ -1,4 +1,4 @@
-name: DATASHOP Python validation
+name: GRIM MARKET Python validation
 
 on:
   push:
