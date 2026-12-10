@@ -1643,7 +1643,7 @@ class Store(commands.Cog):
                 f"{E['reward']} **Nueva experiencia registrada en GRIM MARKET**\n"
                 f"{E['fifteen']} Gracias por confiar en la tienda."
             ),
-            color=discord.Color.from_str("#16A36A"),
+            color=discord.Color.from_str("#A855F7"),
             timestamp=now,
         )
         embed.add_field(
