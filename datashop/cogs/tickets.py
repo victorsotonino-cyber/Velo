@@ -288,18 +288,18 @@ async def _build_html_transcript(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transcripción · {safe_channel}</title>
 <style>
-:root {{ color-scheme: dark; --accent:#00D68F; --bg:#07110D; --panel:#111B16; --muted:#aaa5ba; }}
+:root {{ color-scheme: dark; --accent:#A855F7; --bg:#090511; --panel:#180D26; --muted:#aaa5ba; }}
 * {{ box-sizing:border-box; }}
 body {{ margin:0; padding:24px; background:var(--bg); color:#f5f3ff; font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; }}
 main {{ max-width:1000px; margin:0 auto; }}
-h1 {{ color:#8EF0C3; margin-bottom:6px; }}
+h1 {{ color:#D8B4FE; margin-bottom:6px; }}
 .meta,.muted {{ color:var(--muted); font-size:12px; }}
-.message {{ background:var(--panel); border:1px solid #312b40; border-radius:10px; margin:12px 0; padding:14px 16px; overflow-wrap:anywhere; }}
+.message {{ background:var(--panel); border:1px solid #241433; border-radius:10px; margin:12px 0; padding:14px 16px; overflow-wrap:anywhere; }}
 .message header {{ display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; margin-bottom:8px; }}
 .body {{ white-space:normal; }}
 .attachments {{ margin:8px 0; padding-left:20px; }}
-a {{ color:#00D68F; }}
-.embedded {{ border-left:3px solid var(--accent); padding:8px 12px; margin-top:8px; background:#14121c; }}
+a {{ color:#A855F7; }}
+.embedded {{ border-left:3px solid var(--accent); padding:8px 12px; margin-top:8px; background:#090511; }}
 .notice {{ background:#3a2a13; padding:10px; border-radius:8px; }}
 footer {{ margin-top:24px; color:var(--muted); font-size:12px; }}
 </style>
