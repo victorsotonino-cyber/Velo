@@ -14,6 +14,7 @@ from discord.ext import commands, tasks
 
 from datashop.emojis import STORE_EMOJIS as E
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 from datashop.storage import get_guild_data, set_guild_data
 
 
@@ -186,13 +187,13 @@ def _storefront_embed(guild: discord.Guild, products: dict[str, Any], currency: 
         available.append((str(product_id), item, price, stock))
 
     embed = discord.Embed(
-        title="🛍️ DATASHOP  •  Tienda oficial",
+        title="🛍️ GRIM MARKET  •  Tienda oficial",
         description=(
             "Explora el catálogo, elige un producto y crea tu pedido desde este panel.\n"
             "Tu solicitud quedará **pendiente de revisión** hasta que el equipo verifique el pago.\n\n"
             "Selecciona un producto en el menú; los botones inferiores muestran tu carrito y tus pedidos."
         ),
-        color=discord.Color.from_str("#8B5CF6"),
+        color=discord.Color.from_str("THEME_COLOR_HEX"),
         timestamp=discord.utils.utcnow(),
     )
     if guild.icon:
@@ -233,7 +234,7 @@ def _storefront_embed(guild: discord.Guild, products: dict[str, Any], currency: 
         value="No envíes contraseñas, tokens ni datos completos de tarjetas. El bot no cobra automáticamente.",
         inline=True,
     )
-    embed.set_footer(text=f"DATASHOP · {currency} · Panel interactivo · Pulsa actualizar para refrescar el catálogo")
+    embed.set_footer(text=f"GRIM MARKET · {currency} · Panel interactivo · Pulsa actualizar para refrescar el catálogo")
     return embed
 
 
@@ -315,9 +316,9 @@ class ShopPanelView(discord.ui.View):
                 if unavailable:
                     lines.append("No disponibles: " + ", ".join(unavailable))
                 embed = discord.Embed(
-                    title="🛒 Tu carrito DATASHOP",
+                    title="🛒 Tu carrito GRIM MARKET",
                     description="\n\n".join(lines) or "Tu carrito está vacío.",
-                    color=discord.Color.from_str("#8B5CF6"),
+                    color=discord.Color.from_str("THEME_COLOR_HEX"),
                 )
                 embed.add_field(
                     name="Total estimado",
@@ -341,9 +342,9 @@ class ShopPanelView(discord.ui.View):
                     for order in reversed(user_orders[-10:])
                 ]
                 embed = discord.Embed(
-                    title="📦 Mis pedidos DATASHOP",
+                    title="📦 Mis pedidos GRIM MARKET",
                     description="\n".join(lines) or "Todavía no tienes pedidos registrados.",
-                    color=discord.Color.from_str("#8B5CF6"),
+                    color=discord.Color.from_str("THEME_COLOR_HEX"),
                 )
                 embed.set_footer(text="El estado pagado/completado requiere verificación del personal.")
                 await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -491,7 +492,7 @@ class Store(commands.Cog):
             ephemeral=ctx.interaction is not None,
         )
 
-    @shop.command(name="catalog-defaults", description="Carga o actualiza el catálogo inicial de DATASHOP.")
+    @shop.command(name="catalog-defaults", description="Carga o actualiza el catálogo inicial de GRIM MARKET.")
     async def catalog_defaults(self, ctx: commands.Context) -> None:
         if not _is_staff(ctx):
             await send_context(ctx, "Necesitas Gestionar servidor o Administrador para cargar el catálogo.")
@@ -538,8 +539,8 @@ class Store(commands.Cog):
     async def list_products(self, ctx: commands.Context) -> None:
         products = _products(ctx)
         embed = discord.Embed(
-            title="🛍️ DATASHOP • Catálogo",
-            color=discord.Color.from_str("#8B5CF6"),
+            title="🛍️ GRIM MARKET • Catálogo",
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         entries = list(products.items())
         if not entries:
@@ -613,12 +614,12 @@ class Store(commands.Cog):
             await send_context(ctx, "No hay productos con stock disponible ahora mismo.", ephemeral=ctx.interaction is not None)
             return
         embed = discord.Embed(
-            title="🛍️ DATASHOP · Compra interactiva",
+            title="🛍️ GRIM MARKET · Compra interactiva",
             description=(
                 "Selecciona un producto y completa el formulario de cantidad. "
                 "El pedido quedará pendiente hasta que el equipo verifique el pago."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_footer(text=f"Moneda: {self.bot.settings.currency} · No envíes contraseñas ni datos privados.")
         await send_context(
@@ -903,7 +904,7 @@ class Store(commands.Cog):
                 "Estado: **Pendiente de revisión**\n\n"
                 "Este pedido no confirma un pago. Espera las instrucciones del personal y no envíes datos privados."
             ),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(name="Métodos informativos", value=", ".join(methods) if methods else "Consulta al personal.", inline=False)
@@ -1073,9 +1074,9 @@ class Store(commands.Cog):
         if unavailable:
             lines.append("\nNo disponibles o datos inválidos: " + ", ".join(unavailable))
         embed = discord.Embed(
-            title="🛒 Tu carrito DATASHOP",
+            title="🛒 Tu carrito GRIM MARKET",
             description="\n\n".join(lines) or "No hay artículos disponibles en el carrito.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.add_field(name="Total estimado", value=f"{total:.2f} {self.bot.settings.currency}", inline=False)
         embed.set_footer(text="El stock se reserva al hacer checkout; el total puede cambiar si el personal edita precios.")
@@ -1228,7 +1229,7 @@ class Store(commands.Cog):
         embed = discord.Embed(
             title="🧾 Checkout completado · Pago pendiente",
             description=summary or "Pedidos creados.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.add_field(name="Total de carrito", value=f"{total:.2f} {self.bot.settings.currency}", inline=False)
         embed.add_field(name="Métodos informativos", value=", ".join(methods) if methods else "Consulta al personal.", inline=False)
@@ -1266,7 +1267,7 @@ class Store(commands.Cog):
             f"{float(order.get('total', 0)):.2f} {self.bot.settings.currency} · {order.get('status', 'pending')}"
             for order in reversed(orders)
         ]
-        embed = discord.Embed(title="📦 Mis pedidos", description="\n".join(lines), color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="📦 Mis pedidos", description="\n".join(lines), color=discord.Color.from_str("THEME_COLOR_HEX"))
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
     @shop.command(name="orders", description="Lista pedidos para el equipo de la tienda.")
@@ -1290,7 +1291,7 @@ class Store(commands.Cog):
             f"**{order.get('status', 'pending')}**"
             for order in reversed(orders)
         ]
-        embed = discord.Embed(title="📦 Pedidos de la tienda", description="\n".join(lines), color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="📦 Pedidos de la tienda", description="\n".join(lines), color=discord.Color.from_str("THEME_COLOR_HEX"))
         embed.set_footer(text="No se muestran más de 15 pedidos en esta vista.")
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -1324,7 +1325,7 @@ class Store(commands.Cog):
             1 for item in products.values()
             if isinstance(item, dict) and _safe_int(item.get("stock", 0)) <= 0
         )
-        embed = discord.Embed(title="📈 DATASHOP · Estadísticas de tienda", color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="📈 GRIM MARKET · Estadísticas de tienda", color=discord.Color.from_str("THEME_COLOR_HEX"))
         embed.add_field(name="Ventas verificadas", value=f"{revenue:.2f} {self.bot.settings.currency}", inline=True)
         embed.add_field(name="Unidades vendidas", value=str(sold_units), inline=True)
         embed.add_field(name="Pedidos completados", value=str(len(completed)), inline=True)
@@ -1540,14 +1541,14 @@ class Store(commands.Cog):
         embed = discord.Embed(
             title=f"{E['reward']} RESEÑA VERIFICADA {E['check']}",
             description=f"{E['typing']} {comment}",
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(name=f"{E['one']} PRODUCTO", value=f"{review['product']} · ID {review['product_id']}", inline=False)
         embed.add_field(name=f"{E['crown']} VALORACIÓN", value="⭐" * rating + f" ({rating}/5)", inline=True)
         embed.add_field(name=f"{E['tarjeta']} PEDIDO", value=str(order.get("id")), inline=True)
         embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
-        embed.set_footer(text=f"{E['alliance']} DATASHOP • Reseña de un pedido completado {E['base']}")
+        embed.set_footer(text=f"{E['alliance']} GRIM MARKET • Reseña de un pedido completado {E['base']}")
         await send_context(ctx, embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @shop.command(name="reviews", description="Consulta reseñas verificadas de los productos.")
@@ -1581,7 +1582,7 @@ class Store(commands.Cog):
         embed = discord.Embed(
             title=f"{E['brand']} RESEÑAS VERIFICADAS",
             description="\n\n".join(lines)[:4000],
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.add_field(name=f"{E['crown']} MEDIA", value=f"{average:.2f}/5 · {len(ratings)} reseñas", inline=False)
         if product_id:
@@ -1639,7 +1640,7 @@ class Store(commands.Cog):
         embed = discord.Embed(
             title=f"{E['brand']} {E['crown']} VOUCH CONFIRMADO {E['check']}",
             description=(
-                f"{E['reward']} **Nueva experiencia registrada en DATASHOP**\n"
+                f"{E['reward']} **Nueva experiencia registrada en GRIM MARKET**\n"
                 f"{E['fifteen']} Gracias por confiar en la tienda."
             ),
             color=discord.Color.from_str("#16A36A"),
@@ -1671,7 +1672,7 @@ class Store(commands.Cog):
             inline=True,
         )
         embed.set_thumbnail(url=buyer.display_avatar.url)
-        embed.set_footer(text=f"{E['alliance']} DATASHOP • Historial de ventas {E['money_rain']} {E['pepe']}")
+        embed.set_footer(text=f"{E['alliance']} GRIM MARKET • Historial de ventas {E['money_rain']} {E['pepe']}")
         
         settings = _settings(ctx)
         configured_channel_id = settings.get("vouch_channel_id")
@@ -1740,7 +1741,7 @@ class Store(commands.Cog):
         embed = discord.Embed(
             title=f"{E['brand']} HISTORIAL DE VOUCHES",
             description="\n\n".join(description_lines) or f"{E['notice']} Todavía no hay vouches para mostrar.",
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(
@@ -1753,7 +1754,7 @@ class Store(commands.Cog):
             value=f"{len(recent)} de {len(valid)}",
             inline=True,
         )
-        embed.set_footer(text=f"{E['alliance']} DATASHOP • Vouches guardados y verificables {E['money_rain']}")
+        embed.set_footer(text=f"{E['alliance']} GRIM MARKET • Vouches guardados y verificables {E['money_rain']}")
         await send_context(
             ctx,
             embed=embed,
