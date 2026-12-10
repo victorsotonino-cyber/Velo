@@ -85,7 +85,7 @@ def _ticket_owner(channel: discord.TextChannel) -> int | None:
 
 
 def _is_ticket(channel: discord.TextChannel) -> bool:
-    """Identify DATASHOP ticket channels via their owner metadata."""
+    """Identify GRIM MARKET ticket channels via their owner metadata."""
     return _ticket_owner(channel) is not None
 
 
@@ -309,7 +309,7 @@ footer {{ margin-top:24px; color:var(--muted); font-size:12px; }}
 <div class="meta">Servidor: {safe_guild} · Canal: {safe_channel} · ID: {channel.id}<br>Generada: {generated_at}</div>
 {note}
 {''.join(records) if records else '<p>No hay mensajes disponibles en el historial.</p>'}
-<footer>Generado por DATASHOP. Los enlaces a adjuntos pertenecen a Discord y pueden requerir permisos de acceso.</footer>
+<footer>Generado por GRIM MARKET. Los enlaces a adjuntos pertenecen a Discord y pueden requerir permisos de acceso.</footer>
 </main></body></html>"""
     return document.encode("utf-8"), len(records)
 
@@ -627,7 +627,7 @@ class PurchaseProductSelect(discord.ui.Select):
             embed=discord.Embed(
                 title=f"{EMOJI_COMPRA} Selecciona tu vendedor",
                 description=f"Producto: **{product_name}** · **${price:.2f}**\n\nElige con quién deseas realizar tu compra. Solo se notificará al vendedor seleccionado.",
-                color=discord.Color.from_str("#8B5CF6"),
+                color=discord.Color.from_str(THEME_COLOR_HEX),
             ),
             view=PurchaseSellerView(self.cog, interaction.user, self.category, product_id, product_name, price, item),
             ephemeral=True,
@@ -746,9 +746,9 @@ class PurchaseCategoryView(discord.ui.View):
                     + (f"{E['fifteen']} {E['pepe']} {E['g9']} {E['money_rain']}\n" if category == "streaming" else "")
                     + f"{EMOJI_CARGANDO} Se muestran productos disponibles y productos con stock infinito."
                 ),
-                color=discord.Color.from_str("#8B5CF6"),
+                color=discord.Color.from_str(THEME_COLOR_HEX),
             )
-            embed.set_footer(text="DATASHOP · Compra segura")
+            embed.set_footer(text="GRIM MARKET · Compra segura")
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
         return callback
 
@@ -814,11 +814,43 @@ class TicketPanelView(discord.ui.View):
     def __init__(self, cog: "Tickets") -> None:
         super().__init__(timeout=None)
         self.cog = cog
-        self.add_item(TicketTypeSelect(cog))
+
+    @discord.ui.button(
+        label="Seleccionar idioma",
+        emoji=discord.PartialEmoji.from_str(E["notice"]),
+        style=discord.ButtonStyle.success,
+        custom_id="grim-market:tickets:language",
+        row=0,
+    )
+    async def select_language(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        if interaction.guild is None:
+            await interaction.response.send_message(
+                "Este panel solo funciona dentro de un servidor.",
+                ephemeral=True,
+            )
+            return
+        embed = discord.Embed(
+            title=f"{E['brand']} {BRAND_NAME} • PREMIUM SUPPORT",
+            description=(
+                f"{E['notice']} **Selecciona tu idioma para comenzar.**\n"
+                "El siguiente paso te permitirá elegir el motivo de tu solicitud."
+            ),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
+        )
+        embed.set_footer(text=f"{E['alliance']} Atención privada y organizada")
+        await interaction.response.send_message(
+            embed=embed,
+            view=TicketLanguageView(self.cog),
+            ephemeral=True,
+        )
 
     @discord.ui.button(
         label="Comprar",
-        emoji="🛒",
+        emoji=discord.PartialEmoji.from_str(E["one"]),
         style=discord.ButtonStyle.success,
         custom_id="datashop:tickets:purchase",
         row=1,
@@ -834,15 +866,15 @@ class TicketPanelView(discord.ui.View):
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             embed = discord.Embed(
-                title=f"{EMOJI_COMPRA} Centro de compras DATASHOP",
+                title=f"{EMOJI_COMPRA} Centro de compras {BRAND_NAME}",
                 description=(
                     "Selecciona una categoría para ver sus productos.\n\n"
                     + "\n".join(f"{_category_emoji(interaction.guild, key)} **{label}**" for key, (label, _emoji) in PURCHASE_CATEGORIES.items())
                     + f"\n\n{EMOJI_TARJETA} El equipo confirmará el método de pago dentro del ticket."
                 ),
-                color=discord.Color.from_str("#8B5CF6"),
+                color=discord.Color.from_str(THEME_COLOR_HEX),
             )
-            embed.set_footer(text="DATASHOP · Selecciona una categoría")
+            embed.set_footer(text=f"{BRAND_NAME} · Selecciona una categoría")
             view = PurchaseCategoryView(self.cog, interaction.guild)
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
         except Exception:
@@ -854,7 +886,7 @@ class TicketPanelView(discord.ui.View):
 
     @discord.ui.button(
         label="Abrir ticket de soporte",
-        emoji="🎫",
+        emoji=discord.PartialEmoji.from_str(E["mimir"]),
         style=discord.ButtonStyle.primary,
         custom_id="datashop:tickets:open",
         row=1,
@@ -872,7 +904,7 @@ class TicketPanelView(discord.ui.View):
 
     @discord.ui.button(
         label="Cómo funciona",
-        emoji="❔",
+        emoji=discord.PartialEmoji.from_str(E["notice"]),
         style=discord.ButtonStyle.secondary,
         custom_id="datashop:tickets:quick-help",
         row=1,
@@ -883,7 +915,7 @@ class TicketPanelView(discord.ui.View):
         _button: discord.ui.Button,
     ) -> None:
         embed = discord.Embed(
-            title="💜 Centro de ayuda DATASHOP",
+            title=f"{E['brand']} Centro de ayuda {BRAND_NAME}",
             description=(
                 f"{E['mimir']} **1. Elige la opción adecuada** en el menú.\n"
                 f"{E['one']} **2. Para comprar**, selecciona categoría, producto y vendedor.\n"
@@ -891,19 +923,19 @@ class TicketPanelView(discord.ui.View):
                 f"{E['check']} **4. Continúa la atención** dentro del canal privado.\n\n"
                 f"{E['x_alert']} No compartas contraseñas, códigos de acceso ni datos completos de tarjetas."
             ),
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.add_field(
             name="Qué incluir",
             value="Describe el problema, el producto relacionado y los pasos que ya probaste. Si hace falta, adjunta capturas sin datos privados.",
             inline=False,
         )
-        embed.set_footer(text="DATASHOP · Soporte seguro")
+        embed.set_footer(text=f"{BRAND_NAME} · Soporte seguro")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="Mis tickets",
-        emoji="📂",
+        emoji=discord.PartialEmoji.from_str(E["base"]),
         style=discord.ButtonStyle.secondary,
         custom_id="datashop:tickets:my-tickets",
         row=1,
@@ -927,11 +959,11 @@ class TicketPanelView(discord.ui.View):
             for channel in opened[:10]
         ]
         embed = discord.Embed(
-            title="📂 Tus tickets abiertos",
+            title=f"{E['base']} Tus tickets abiertos",
             description="\n".join(lines) or "No tienes tickets abiertos.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
-        embed.set_footer(text=f"Tickets abiertos: {len(opened)} · Mostrando hasta 10")
+        embed.set_footer(text=f"{BRAND_NAME} · Tickets abiertos: {len(opened)} · Mostrando hasta 10")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
@@ -959,7 +991,7 @@ class CloseTicketView(discord.ui.View):
             return
         owner_id = _ticket_owner(interaction.channel)
         if owner_id is None:
-            await interaction.response.send_message("Este canal no parece ser un ticket de DATASHOP.", ephemeral=True)
+            await interaction.response.send_message("Este canal no parece ser un ticket de GRIM MARKET.", ephemeral=True)
             return
         if not self.cog.is_staff(interaction.user, interaction.channel if isinstance(interaction.channel, discord.TextChannel) else None) and interaction.user.id != owner_id:
             await interaction.response.send_message("Solo el creador del ticket o el personal puede cerrarlo.", ephemeral=True)
@@ -982,7 +1014,7 @@ class CloseTicketView(discord.ui.View):
             return
         channel = interaction.channel
         if not isinstance(channel, discord.TextChannel) or not _ticket_owner(channel):
-            await interaction.response.send_message("Este canal no es un ticket de DATASHOP.", ephemeral=True)
+            await interaction.response.send_message("Este canal no es un ticket de GRIM MARKET.", ephemeral=True)
             return
         if not self.cog.is_staff(interaction.user, channel):
             await interaction.response.send_message("Solo el personal configurado puede reclamar tickets.", ephemeral=True)
@@ -990,12 +1022,12 @@ class CloseTicketView(discord.ui.View):
         if _topic_value(channel, "DATASHOP_CLOSED") == "1":
             await interaction.response.send_message("Reabre el ticket antes de reclamarlo.", ephemeral=True)
             return
-        current = _topic_value(channel, "DATASHOP_CLAIMED_BY")
+        current = _topic_value(channel, "GRIM MARKET_CLAIMED_BY")
         if current and current != str(interaction.user.id):
             await interaction.response.send_message(f"Ya está reclamado por <@{current}>.", ephemeral=True)
             return
         try:
-            await channel.edit(topic=_set_topic_value(channel, "DATASHOP_CLAIMED_BY", str(interaction.user.id)))
+            await channel.edit(topic=_set_topic_value(channel, "GRIM MARKET_CLAIMED_BY", str(interaction.user.id)))
         except discord.HTTPException:
             await interaction.response.send_message("No pude reclamarlo; comprueba mis permisos.", ephemeral=True)
             return
@@ -1014,7 +1046,7 @@ class CloseTicketView(discord.ui.View):
             return
         channel = interaction.channel
         if not isinstance(channel, discord.TextChannel) or not _ticket_owner(channel):
-            await interaction.response.send_message("Este canal no es un ticket de DATASHOP.", ephemeral=True)
+            await interaction.response.send_message("Este canal no es un ticket de GRIM MARKET.", ephemeral=True)
             return
         if not self.cog.is_staff(interaction.user, channel):
             await interaction.response.send_message("Solo el personal puede reabrir tickets desde el botón.", ephemeral=True)
@@ -1074,7 +1106,7 @@ class Tickets(commands.Cog):
                 if not _is_ticket(channel) or _topic_value(channel, "DATASHOP_CLOSED") == "1":
                     continue
                 minutes = _parse_inactivity_minutes(
-                    _topic_value(channel, "DATASHOP_AUTOCLOSE_MINUTES")
+                    _topic_value(channel, "GRIM MARKET_AUTOCLOSE_MINUTES")
                 )
                 if minutes is None or channel.last_message_id is None:
                     continue
@@ -1152,7 +1184,7 @@ class Tickets(commands.Cog):
             embed = discord.Embed(
                 title="⏰ Recordatorio del ticket",
                 description=str(timer.get("message", "Revisa este ticket."))[:1500],
-                color=discord.Color.from_str("#8B5CF6"),
+                color=discord.Color.from_str(THEME_COLOR_HEX),
                 timestamp=now,
             )
             embed.add_field(name="Ticket", value=channel.mention, inline=True)
@@ -1272,7 +1304,7 @@ class Tickets(commands.Cog):
         embed = discord.Embed(
             title=action[:250],
             description=description[:3800],
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         try:
@@ -1371,7 +1403,7 @@ class Tickets(commands.Cog):
 
         if not isinstance(category, discord.CategoryChannel):
             category = await guild.create_category(
-                "DATASHOP • Tickets",
+                "GRIM MARKET • Tickets",
                 overwrites={guild.default_role: discord.PermissionOverwrite(view_channel=False)},
             )
             settings["ticket_category_id"] = category.id
@@ -1388,7 +1420,7 @@ class Tickets(commands.Cog):
             reason=f"Ticket de {label} abierto por {member} ({member.id})",
         )
         embed = discord.Embed(
-            title=f"{E['brand']} {emoji} DATASHOP • {label}",
+            title=f"{E['brand']} {emoji} GRIM MARKET • {label}",
             description=(
                 f"{E['admin']} **Cliente:** {member.mention}\n"
                 f"{E['fifteen']} **Asunto:** {subject.strip()[:100]}\n\n"
@@ -1396,7 +1428,7 @@ class Tickets(commands.Cog):
                 f"{E['notice']} El equipo de soporte atenderá esta solicitud aquí. "
                 f"No publiques contraseñas, tokens ni datos de pago privados."
             ),
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(
@@ -1414,7 +1446,7 @@ class Tickets(commands.Cog):
             value=f"{E['x_alert']} No compartas códigos, contraseñas ni datos completos de tarjetas.",
             inline=False,
         )
-        embed.set_footer(text=f"{E['alliance']} DATASHOP • Ticket {channel.id} • {E['typing']}")
+        embed.set_footer(text=f"{E['alliance']} GRIM MARKET • Ticket {channel.id} • {E['typing']}")
         try:
             role_mentions = " ".join(role.mention for role in support_roles)
             await channel.send(
@@ -1509,7 +1541,7 @@ class Tickets(commands.Cog):
             await channel.set_permissions(
                 owner,
                 view_channel=True,
-                send_messages=_topic_value(channel, "DATASHOP_LOCKED") != "1",
+                send_messages=_topic_value(channel, "GRIM MARKET_LOCKED") != "1",
                 read_message_history=True,
                 attach_files=True,
                 embed_links=True,
@@ -1560,7 +1592,7 @@ class Tickets(commands.Cog):
         set_guild_data("settings.json", ctx.guild.id, settings)
 
         embed = discord.Embed(
-            title=f"{E['brand']} {E['crown']} DATASHOP · CENTRO DE ATENCIÓN",
+            title=f"{E['brand']} {E['crown']} GRIM MARKET · CENTRO DE ATENCIÓN",
             description=(
                 f"{E['notice']} **Bienvenido al centro oficial de tickets.**\n"
                 "Selecciona una opción y el equipo te atenderá en un canal privado.\n\n"
@@ -1568,7 +1600,7 @@ class Tickets(commands.Cog):
                 f"{E['mimir']} **Soporte:** utiliza el menú para consultas, reportes, recompensas o Workers.\n"
                 f"{E['typing']} Completa la información con claridad para recibir ayuda más rápido."
             ),
-            color=discord.Color.from_str("#6D4AFF"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         if ctx.guild.icon:
@@ -1616,7 +1648,7 @@ class Tickets(commands.Cog):
             inline=False,
         )
         embed.set_footer(
-            text=f"{E['fifteen']} DATASHOP · Atención organizada y segura {E['tarjeta_alt']} {E['loading']} {E['pepe']} {E['check']}"
+            text=f"{E['fifteen']} GRIM MARKET · Atención organizada y segura {E['tarjeta_alt']} {E['loading']} {E['pepe']} {E['check']}"
         )
         await send_context(ctx, embed=embed, view=TicketPanelView(self))
 
@@ -1657,7 +1689,7 @@ class Tickets(commands.Cog):
             return
         owner_id = _ticket_owner(ctx.channel)
         if owner_id is None:
-            await send_context(ctx, "Este canal no parece ser un ticket de DATASHOP.")
+            await send_context(ctx, "Este canal no parece ser un ticket de GRIM MARKET.")
             return
         author = ctx.author if isinstance(ctx.author, discord.Member) else None
         if author is None or (not self.is_staff(author, ctx.channel if isinstance(ctx.channel, discord.TextChannel) else None) and author.id != owner_id):
@@ -1672,7 +1704,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="claim", description="Reclama el ticket actual como personal de soporte.")
     async def claim(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         author = ctx.author if isinstance(ctx.author, discord.Member) else None
         if author is None or not self.is_staff(author, ctx.channel):
@@ -1681,30 +1713,30 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Reabre el ticket antes de reclamarlo.")
             return
-        current = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
+        current = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
         if current and current != str(author.id):
             await send_context(ctx, f"Este ticket ya está reclamado por <@{current}>.")
             return
-        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "DATASHOP_CLAIMED_BY", str(author.id)))
+        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY", str(author.id)))
         await send_context(ctx, f"✋ Ticket reclamado por {author.mention}.")
 
     @ticket.command(name="unclaim", description="Libera el ticket reclamado.")
     async def unclaim(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         author = ctx.author if isinstance(ctx.author, discord.Member) else None
         if author is None or not self.is_staff(author, ctx.channel):
             await send_context(ctx, "Solo el personal configurado puede liberar tickets.")
             return
-        current = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
+        current = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
         if current is None:
             await send_context(ctx, "Este ticket no está reclamado.")
             return
         if current != str(author.id) and not author.guild_permissions.manage_channels and not author.guild_permissions.administrator:
             await send_context(ctx, "Solo quien lo reclamó o un moderador con Gestionar canales puede liberarlo.")
             return
-        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "DATASHOP_CLAIMED_BY", None))
+        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY", None))
         await send_context(ctx, "✅ Ticket liberado para el equipo.")
 
     @ticket.command(name="reopen", description="Reabre un ticket cerrado.")
@@ -1715,7 +1747,7 @@ class Tickets(commands.Cog):
         owner_id = _ticket_owner(ctx.channel)
         author = ctx.author if isinstance(ctx.author, discord.Member) else None
         if owner_id is None or author is None:
-            await send_context(ctx, "Este canal no parece ser un ticket de DATASHOP.")
+            await send_context(ctx, "Este canal no parece ser un ticket de GRIM MARKET.")
             return
         if not self.is_staff(author, ctx.channel) and author.id != owner_id:
             await send_context(ctx, "Solo el creador del ticket o el personal puede reabrirlo.")
@@ -1729,7 +1761,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="add", description="Da acceso al ticket actual a un miembro.")
     async def add_member(self, ctx: commands.Context, member: discord.Member) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel if isinstance(ctx.channel, discord.TextChannel) else None):
             await send_context(ctx, "Solo el personal puede añadir miembros al ticket.")
@@ -1746,7 +1778,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="remove", description="Retira el acceso de un participante del ticket.")
     async def remove_member(self, ctx: commands.Context, member: discord.Member) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal puede retirar miembros del ticket.")
@@ -1829,7 +1861,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="rename", description="Cambia el nombre del ticket actual.")
     async def rename_ticket(self, ctx: commands.Context, *, name: str) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal puede renombrar tickets.")
@@ -1844,7 +1876,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="transfer", description="Transfiere el ticket a otro propietario.")
     async def transfer_ticket(self, ctx: commands.Context, member: discord.Member) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal puede transferir tickets.")
@@ -1867,7 +1899,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="priority", description="Define la prioridad del ticket.")
     async def set_priority(self, ctx: commands.Context, priority: str) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal puede cambiar prioridades.")
@@ -1883,7 +1915,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="move", description="Mueve el ticket a otra categoría.")
     async def move_ticket(self, ctx: commands.Context, category: discord.CategoryChannel) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not self._valid_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal puede mover tickets.")
@@ -1934,7 +1966,7 @@ class Tickets(commands.Cog):
             for i, item in enumerate(notes[-10:], start=max(1, len(notes) - 9))
             if isinstance(item, dict)
         ]
-        embed = discord.Embed(title="🔒 Notas internas", description="\n".join(lines) or "No hay notas.", color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="🔒 Notas internas", description="\n".join(lines) or "No hay notas.", color=discord.Color.from_str(THEME_COLOR_HEX))
         if ctx.interaction is not None:
             await send_context(ctx, embed=embed, ephemeral=True)
         else:
@@ -1957,11 +1989,11 @@ class Tickets(commands.Cog):
         lines = []
         for channel in items[:15]:
             owner_id = _ticket_owner(channel)
-            claimed = _topic_value(channel, "DATASHOP_CLAIMED_BY")
+            claimed = _topic_value(channel, "GRIM MARKET_CLAIMED_BY")
             priority = _topic_value(channel, "DATASHOP_PRIORITY") or "normal"
             label, emoji = TICKET_PRIORITIES.get(priority, TICKET_PRIORITIES["normal"])
             lines.append(f"{channel.mention} · <@{owner_id}> · {emoji} {label}" + (f" · asignado a <@{claimed}>" if claimed else ""))
-        embed = discord.Embed(title="🎫 Tickets abiertos", description="\n".join(lines) or "No hay tickets abiertos.", color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="🎫 Tickets abiertos", description="\n".join(lines) or "No hay tickets abiertos.", color=discord.Color.from_str(THEME_COLOR_HEX))
         if len(items) > 15:
             embed.set_footer(text=f"Mostrando 15 de {len(items)} tickets.")
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
@@ -1973,11 +2005,11 @@ class Tickets(commands.Cog):
             return
         all_items = [channel for channel in ctx.guild.text_channels if self._valid_ticket(channel)]
         opened = [channel for channel in all_items if _topic_value(channel, "DATASHOP_CLOSED") != "1"]
-        claimed = [channel for channel in opened if _topic_value(channel, "DATASHOP_CLAIMED_BY")]
+        claimed = [channel for channel in opened if _topic_value(channel, "GRIM MARKET_CLAIMED_BY")]
         ratings = get_guild_data("ticket_ratings.json", ctx.guild.id, [])
         valid_ratings = [item.get("rating") for item in ratings if isinstance(item, dict) and isinstance(item.get("rating"), int)] if isinstance(ratings, list) else []
         average = sum(valid_ratings) / len(valid_ratings) if valid_ratings else None
-        embed = discord.Embed(title="📊 Estadísticas de tickets", color=discord.Color.from_str("#8B5CF6"))
+        embed = discord.Embed(title="📊 Estadísticas de tickets", color=discord.Color.from_str(THEME_COLOR_HEX))
         embed.add_field(name="Abiertos", value=str(len(opened)), inline=True)
         embed.add_field(name="Cerrados en canales archivados", value=str(len(all_items) - len(opened)), inline=True)
         embed.add_field(name="Reclamados", value=str(len(claimed)), inline=True)
@@ -1987,7 +2019,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="delete", description="Archiva la transcripción HTML en logs y elimina el ticket cerrado.")
     async def delete_ticket(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede eliminar tickets.")
@@ -2042,7 +2074,7 @@ class Tickets(commands.Cog):
         message: str = "Revisa este ticket y responde al cliente.",
     ) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede programar recordatorios.")
@@ -2080,7 +2112,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="stoptimer", description="Cancela el recordatorio programado del ticket actual.")
     async def stop_ticket_timer(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede cancelar temporizadores.")
@@ -2103,7 +2135,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="client", description="Muestra la ficha del cliente del ticket actual.")
     async def ticket_client(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede consultar la ficha del cliente.")
@@ -2122,11 +2154,11 @@ class Tickets(commands.Cog):
         type_label = TICKET_TYPES.get(ticket_type, ("Soporte", "🛠️"))[0]
         priority = _topic_value(ctx.channel, "DATASHOP_PRIORITY") or "normal"
         priority_label, priority_emoji = TICKET_PRIORITIES.get(priority, TICKET_PRIORITIES["normal"])
-        claimed_id = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
+        claimed_id = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
         embed = discord.Embed(
             title="👤 Ficha del cliente",
             description=f"Cliente: {owner.mention}\nCuenta: **{owner}**\nID: {owner.id}",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.set_thumbnail(url=owner.display_avatar.url)
         embed.add_field(name="Cuenta creada", value=discord.utils.format_dt(owner.created_at, style="F"), inline=False)
@@ -2141,7 +2173,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="remember", description="Publica y fija un recordatorio importante en el ticket.")
     async def remember_ticket(self, ctx: commands.Context, *, note: str) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede fijar recordatorios.")
@@ -2153,7 +2185,7 @@ class Tickets(commands.Cog):
         embed = discord.Embed(
             title="📌 Información importante del ticket",
             description=note,
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         embed.set_footer(text=f"Fijado por {ctx.author.display_name}")
@@ -2188,7 +2220,7 @@ class Tickets(commands.Cog):
         embed = discord.Embed(
             title="💬 Respuestas predefinidas",
             description="\n".join(lines[:25]) or "No hay respuestas válidas.",
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.set_footer(text=f"{len(lines)} respuesta(s) · se usan desde un ticket")
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
@@ -2257,7 +2289,7 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="canned-use", description="Publica una respuesta predefinida en el ticket actual.")
     async def canned_use(self, ctx: commands.Context, name: str) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa esta acción dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa esta acción dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede usar respuestas predefinidas.")
@@ -2281,7 +2313,7 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="autoclose", description="Configura autocierre por inactividad para este ticket.")
     async def ticket_autoclose(self, ctx: commands.Context, minutes: int) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede configurar el autocierre.")
@@ -2291,7 +2323,7 @@ class Tickets(commands.Cog):
             return
         try:
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES", str(minutes)),
+                topic=_set_topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES", str(minutes)),
                 reason=f"Autocierre por inactividad configurado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2306,17 +2338,17 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="autoclose-off", description="Desactiva el autocierre por inactividad de este ticket.")
     async def ticket_autoclose_off(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede cambiar el autocierre.")
             return
-        if _topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES") is None:
+        if _topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES") is None:
             await send_context(ctx, "Este ticket no tiene autocierre configurado.")
             return
         try:
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES", None),
+                topic=_set_topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES", None),
                 reason=f"Autocierre por inactividad desactivado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2328,7 +2360,7 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="lock", description="Bloquea temporalmente las respuestas del cliente.")
     async def lock_ticket(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede bloquear el ticket.")
@@ -2336,7 +2368,7 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Este ticket ya está cerrado.")
             return
-        if _topic_value(ctx.channel, "DATASHOP_LOCKED") == "1":
+        if _topic_value(ctx.channel, "GRIM MARKET_LOCKED") == "1":
             await send_context(ctx, "Este ticket ya está bloqueado.")
             return
         owner_id = _ticket_owner(ctx.channel)
@@ -2358,7 +2390,7 @@ class Tickets(commands.Cog):
                 owner, overwrite=overwrite, reason=f"Ticket bloqueado por {ctx.author}"
             )
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "DATASHOP_LOCKED", "1"),
+                topic=_set_topic_value(ctx.channel, "GRIM MARKET_LOCKED", "1"),
                 reason=f"Ticket bloqueado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2370,7 +2402,7 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="unlock", description="Permite de nuevo que el cliente responda.")
     async def unlock_ticket(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede desbloquear el ticket.")
@@ -2378,7 +2410,7 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Reabre el ticket antes de permitir respuestas.")
             return
-        if _topic_value(ctx.channel, "DATASHOP_LOCKED") != "1":
+        if _topic_value(ctx.channel, "GRIM MARKET_LOCKED") != "1":
             await send_context(ctx, "Este ticket no está bloqueado.")
             return
         owner_id = _ticket_owner(ctx.channel)
@@ -2400,7 +2432,7 @@ class Tickets(commands.Cog):
                 owner, overwrite=overwrite, reason=f"Ticket desbloqueado por {ctx.author}"
             )
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "DATASHOP_LOCKED", None),
+                topic=_set_topic_value(ctx.channel, "GRIM MARKET_LOCKED", None),
                 reason=f"Ticket desbloqueado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2412,7 +2444,7 @@ class Tickets(commands.Cog):
     @ticket_control.command(name="pin", description="Fija el primer mensaje del ticket.")
     async def pin_ticket(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede fijar mensajes.")
@@ -2438,7 +2470,7 @@ class Tickets(commands.Cog):
     @ticket.command(name="transcript", description="Genera una transcripción HTML segura del ticket.")
     async def transcript(self, ctx: commands.Context) -> None:
         if not isinstance(ctx.channel, discord.TextChannel) or not _is_ticket(ctx.channel):
-            await send_context(ctx, "Usa este comando dentro de un ticket de DATASHOP.")
+            await send_context(ctx, "Usa este comando dentro de un ticket de GRIM MARKET.")
             return
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede generar transcripciones.")
