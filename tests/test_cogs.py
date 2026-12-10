@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 
 from datashop.bot import DataShopBot
 from datashop.config import Settings
-from datashop.cogs.tickets import DEFAULT_STAFF_ROLE_ID, PUBLIC_TICKET_TYPE_KEYS, TICKET_TYPES, Tickets, TicketPanelView, TicketRatingView, _build_html_transcript, _canned_reply_key, _is_ticket, _parse_inactivity_minutes, _staff_role_ids
+from datashop.cogs.tickets import DEFAULT_STAFF_ROLE_ID, PUBLIC_TICKET_TYPE_KEYS, TICKET_TYPES, Tickets, TicketPanelView, TicketLanguageView, TicketCategoryView, TicketRatingView, _build_html_transcript, _canned_reply_key, _is_ticket, _parse_inactivity_minutes, _staff_role_ids
 from datashop.cogs.community import LEGIT_INITIAL_COUNT, LegitVoteView, _legit_display_count, _legit_yes_count, _normalize_legit_votes
 from datashop.cogs.store import ShopPanelView, _safe_int, _safe_money
 from datashop.emojis import STORE_EMOJIS
@@ -74,14 +74,28 @@ class StoreEmojiCatalogTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(value.startswith("<") and value.endswith(">") for value in STORE_EMOJIS.values()))
 
-    def test_purchase_and_ticket_components_use_unicode_emoji(self) -> None:
-        view = TicketPanelView(SimpleNamespace())
-        for child in view.children:
-            if isinstance(child, discord.ui.Button):
-                self.assertIsNone(child.emoji.id)
-        selector = next(child for child in view.children if isinstance(child, discord.ui.Select))
-        self.assertTrue(all(option.emoji.id is None for option in selector.options))
-        view.stop()
+    def test_ticket_flow_uses_registered_custom_emojis(self) -> None:
+        panel = TicketPanelView(SimpleNamespace())
+        language_button = next(
+            child for child in panel.children
+            if isinstance(child, discord.ui.Button) and child.custom_id == "grim-market:tickets:language"
+        )
+        self.assertIsNotNone(language_button.emoji.id)
+        purchase_button = next(
+            child for child in panel.children
+            if isinstance(child, discord.ui.Button) and child.label == "Comprar"
+        )
+        self.assertIsNotNone(purchase_button.emoji.id)
+        language_view = TicketLanguageView(SimpleNamespace())
+        language_selector = next(child for child in language_view.children if isinstance(child, discord.ui.Select))
+        self.assertEqual([option.value for option in language_selector.options], ["es", "en"])
+        category_view = TicketCategoryView(SimpleNamespace(), language="es")
+        selector = next(child for child in category_view.children if isinstance(child, discord.ui.Select))
+        self.assertEqual([option.value for option in selector.options], list(PUBLIC_TICKET_TYPE_KEYS))
+        self.assertTrue(all(option.emoji.id for option in selector.options))
+        panel.stop()
+        language_view.stop()
+        category_view.stop()
 
 
 class StoreInputSafetyTests(unittest.TestCase):
@@ -198,30 +212,22 @@ class TicketRouteRoleTests(unittest.TestCase):
         self.assertEqual(_staff_role_ids(settings, None, "refund"), {DEFAULT_STAFF_ROLE_ID})
 
 class TicketPanelBrandingTests(unittest.TestCase):
-    def test_public_ticket_menu_has_five_requested_categories_and_emojis(self) -> None:
-        view = TicketPanelView(SimpleNamespace())
+    def test_public_ticket_menu_has_three_localized_categories_and_custom_emojis(self) -> None:
+        view = TicketCategoryView(SimpleNamespace(), language="es")
         selector = next(child for child in view.children if isinstance(child, discord.ui.Select))
-        self.assertEqual(
-            [option.value for option in selector.options],
-            list(PUBLIC_TICKET_TYPE_KEYS),
-        )
-        self.assertEqual(
-            [str(option.emoji) for option in selector.options],
-            ["💬", "🚨", "🎁", "🧑‍💻"],
-        )
-        purchase_button = next(
-            child for child in view.children
-            if isinstance(child, discord.ui.Button) and child.label == "Comprar"
-        )
-        self.assertEqual(str(purchase_button.emoji), "🛒")
-        self.assertIsNone(purchase_button.emoji.id)
+        self.assertEqual([option.value for option in selector.options], ["support", "replacement", "missing"])
+        self.assertEqual([option.label for option in selector.options], ["Soporte", "Reemplazo", "Pedido no recibido"])
+        self.assertTrue(all(option.emoji.id for option in selector.options))
+        english_view = TicketCategoryView(SimpleNamespace(), language="en")
+        english_selector = next(child for child in english_view.children if isinstance(child, discord.ui.Select))
+        self.assertEqual([option.label for option in english_selector.options], ["Support", "Replacement", "Order not received"])
         self.assertEqual(TICKET_TYPES["purchase"][0], "Comprar un artículo")
-        self.assertEqual(TICKET_TYPES["support"][0], "Hacer una consulta")
-        self.assertEqual(TICKET_TYPES["report"][0], "Reportar un problema")
-        self.assertEqual(TICKET_TYPES["reward"][0], "Recibir una recompensa")
-        self.assertEqual(TICKET_TYPES["workers"][0], "Postular a Workers")
+        self.assertEqual(TICKET_TYPES["support"][0], "Soporte")
+        self.assertEqual(TICKET_TYPES["replacement"][0], "Reemplazo")
+        self.assertEqual(TICKET_TYPES["missing"][0], "Pedido no recibido")
         self.assertIn(DEFAULT_STAFF_ROLE_ID, _staff_role_ids({}, None))
         view.stop()
+        english_view.stop()
 
 
 class InteractivePanelTests(unittest.TestCase):
@@ -244,6 +250,7 @@ class InteractivePanelTests(unittest.TestCase):
         self.assertIsNone(view.timeout)
         custom_ids = [item.custom_id for item in view.children]
         self.assertEqual(len(custom_ids), len(set(custom_ids)))
+        self.assertIn("grim-market:tickets:language", custom_ids)
         self.assertIn("datashop:tickets:quick-help", custom_ids)
         self.assertIn("datashop:tickets:my-tickets", custom_ids)
         view.stop()
