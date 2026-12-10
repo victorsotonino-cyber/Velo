@@ -100,7 +100,7 @@ class Welcome(commands.Cog):
         try:
             color = discord.Color.from_str(color_raw)
         except (ValueError, TypeError):
-            color = discord.Color.from_str("THEME_COLOR_HEX")
+            color = discord.Color.from_str(THEME_COLOR_HEX)
         embed = discord.Embed(
             title=str(settings.get("welcome_title") or "👋 ¡Bienvenido/a!")[:256],
             description=rendered[:4000],
