@@ -1574,17 +1574,28 @@ class Tickets(commands.Cog):
             ephemeral=ctx.interaction is not None,
         )
 
-    @ticket.command(name="setup", description="Publica un panel de tickets en este canal.")
+    @ticket.command(name="setup", description="Publica el panel de tickets. Puedes indicar un banner HTTPS opcional.")
     async def setup_panel(
         self,
         ctx: commands.Context,
         category: discord.CategoryChannel | None = None,
         staff_role: discord.Role | None = None,
+        banner_url: str | None = None,
     ) -> None:
         if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_guild:
             await send_context(ctx, "Necesitas Gestionar servidor para publicar el panel.")
             return
         settings = _get_settings(ctx.guild.id)
+        if banner_url is not None:
+            clean_url = banner_url.strip()
+            if clean_url.casefold() in {"off", "reset", "none", "quitar"}:
+                settings.pop("ticket_banner_url", None)
+            else:
+                parsed_banner = urlparse(clean_url)
+                if parsed_banner.scheme != "https" or not parsed_banner.netloc or len(clean_url) > 500:
+                    await send_context(ctx, f"{E['alert']} El banner debe ser una URL HTTPS válida de una imagen.")
+                    return
+                settings["ticket_banner_url"] = clean_url
         if category is not None:
             settings["ticket_category_id"] = category.id
         # Never publish a hard-coded role ID from another server.
