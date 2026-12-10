@@ -8,6 +8,7 @@ import discord
 from discord.ext import commands
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 from datashop.storage import get_guild_data, set_guild_data
 
 log = logging.getLogger("datashop.configuration")
@@ -37,13 +38,13 @@ def _configuration_panel_embed(bot: commands.Bot, guild: discord.Guild) -> disco
     autorole_enabled = bool(autorole_id) and not settings.get("autorole_disabled", False)
     automod_enabled = bool(settings.get("automod_enabled", False))
     embed = discord.Embed(
-        title="⚙️ DATASHOP  •  Panel de administración",
+        title="⚙️ GRIM MARKET  •  Panel de administración",
         description=(
             "Configura el bot desde los menús de abajo. Solo miembros con **Gestionar servidor** "
             "o **Administrador** pueden aplicar cambios.\n\n"
             "Los cambios se guardan por servidor y se aplican sin reiniciar el bot."
         ),
-        color=discord.Color.from_str("#8B5CF6"),
+        color=discord.Color.from_str("THEME_COLOR_HEX"),
         timestamp=discord.utils.utcnow(),
     )
     if guild.icon:
@@ -82,7 +83,7 @@ def _configuration_panel_embed(bot: commands.Bot, guild: discord.Guild) -> disco
         value=f"{len(blocked_words) if isinstance(blocked_words, list) else 0} regla(s)",
         inline=True,
     )
-    embed.set_footer(text="DATASHOP Admin · Los selectores actualizan la configuración al instante")
+    embed.set_footer(text="GRIM MARKET Admin · Los selectores actualizan la configuración al instante")
     return embed
 
 
@@ -289,7 +290,7 @@ class Configuration(commands.Cog):
         embed = discord.Embed(
             title=title[:250],
             description=description[:3800],
-            color=color or discord.Color.from_str("#8B5CF6"),
+            color=color or discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         try:
@@ -297,12 +298,12 @@ class Configuration(commands.Cog):
         except discord.HTTPException:
             log.exception("No se pudo publicar un registro en el servidor %s", guild.id)
 
-    @commands.hybrid_group(name="botconfig", description="Configura DATASHOP para este servidor.", invoke_without_command=True)
+    @commands.hybrid_group(name="botconfig", description="Configura GRIM MARKET para este servidor.", invoke_without_command=True)
     @commands.guild_only()
     async def botconfig(self, ctx: commands.Context) -> None:
         await self.show_settings(ctx)
 
-    @botconfig.command(name="panel", description="Abre un panel interactivo para configurar DATASHOP.")
+    @botconfig.command(name="panel", description="Abre un panel interactivo para configurar GRIM MARKET.")
     async def configuration_panel(self, ctx: commands.Context) -> None:
         if not _is_admin(ctx):
             await send_context(ctx, "Necesitas Gestionar servidor o Administrador para abrir el panel.")
@@ -326,9 +327,9 @@ class Configuration(commands.Cog):
             f"Palabras filtradas: {len(settings.get('automod_blocked_words', []))}",
         ]
         embed = discord.Embed(
-            title="DATASHOP • Configuración",
+            title="GRIM MARKET • Configuración",
             description="\n".join(lines),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         await send_context(ctx, embed=embed, ephemeral=ctx.interaction is not None)
 
@@ -617,7 +618,7 @@ class Configuration(commands.Cog):
         file = discord.File(BytesIO(payload), filename=f"datashop-config-{ctx.guild.id}.json")
         await send_context(ctx, "📦 Copia de seguridad de la configuración de este servidor.", file=file, ephemeral=ctx.interaction is not None)
 
-    @botconfig.command(name="reset", description="Restablece la configuración de DATASHOP.")
+    @botconfig.command(name="reset", description="Restablece la configuración de GRIM MARKET.")
     async def config_reset(self, ctx: commands.Context, confirm: str) -> None:
         if not _is_admin(ctx):
             await send_context(ctx, "Necesitas Gestionar servidor o Administrador.")
@@ -650,7 +651,7 @@ class Configuration(commands.Cog):
                 )
                 if not role.managed and not risky:
                     try:
-                        await member.add_roles(role, reason="DATASHOP autorol")
+                        await member.add_roles(role, reason="GRIM MARKET autorol")
                     except discord.HTTPException:
                         log.exception("No se pudo asignar el autorol en %s", member.guild.id)
 
@@ -667,11 +668,11 @@ class Configuration(commands.Cog):
         if isinstance(channel, discord.TextChannel):
             template = str(settings.get("welcome_message") or "¡Bienvenido/a {mention} a **{server}**!")
             rendered = template.replace("{user}", discord.utils.escape_markdown(str(member))).replace("{mention}", member.mention).replace("{server}", discord.utils.escape_markdown(member.guild.name)).replace("{count}", str(member.guild.member_count or 0))
-            color_raw = str(settings.get("welcome_color", "#8B5CF6"))
+            color_raw = str(settings.get("welcome_color", "THEME_COLOR_HEX"))
             try:
                 welcome_color = discord.Color.from_str(color_raw)
             except (ValueError, TypeError):
-                welcome_color = discord.Color.from_str("#8B5CF6")
+                welcome_color = discord.Color.from_str("THEME_COLOR_HEX")
             embed = discord.Embed(
                 title=str(settings.get("welcome_title") or "👋 ¡Bienvenido/a!")[:256],
                 description=rendered[:4000],
