@@ -35,7 +35,7 @@ Los comandos híbridos funcionan como comandos slash y con el prefijo configurad
 - Informes: /shop stats y /shop low-stock.
 - Métodos de pago informativos: /shop payment add y /shop payment remove.
 - Reseñas: /shop review (solo pedidos completados del propio cliente), /shop reviews y /vouch (registro de personal).
-- Reputación de la tienda: /legit publica un panel «¿ES FLUX STORE LEGIT?» con botones Sí/No, contador de confirmaciones positivas y votos editables; el registro se guarda por servidor y se restaura tras reinicios.
+- Reputación de la tienda: /legit publica un panel «¿ES GRIM MARKET LEGIT?» con botones Sí/No, contador de confirmaciones positivas y votos editables; el registro se guarda por servidor y se restaura tras reinicios.
 - Comunidad: /suggestion, /poll, /afk, /remind, /reminders, /reminder-cancel, /rank y /leaderboard.
 - Sorteos gratuitos: /giveaway start, /giveaway end y /giveaway reroll.
 - Comunicación: /say y /announce.
@@ -48,8 +48,8 @@ Ejemplos con prefijo: !ping, !ticket claim, !shop list y !shop my-orders.
 
 - Publica un panel público de tienda en el canal actual con /shop panel. Incluye productos destacados, selector para comprar, vista privada del carrito, vista privada de pedidos y botón para actualizar el catálogo.
 - Abre /botconfig panel para configurar canales y rol con selectores de Discord y alternar AutoMod, bienvenida y autorol. El panel de administración es efímero y solo aplica cambios a administradores.
-- El panel /ticket setup imita el formato del Centro de Soporte de la referencia: selector para Comprar un artículo, Hacer una consulta, Reportar un problema, Recibir una recompensa y Postular a Workers; usa los cinco emojis personalizados dados y asigna el rol global de staff <@&1562619905780486230> por defecto. Incluye formulario modal, ayuda rápida y resumen de tickets abiertos.
-- Los paneles persistentes de tienda se recuperan en el arranque mediante los IDs guardados en shop_panels.json; el directorio GRIM MARKET_DATA_DIR debe mantenerse en almacenamiento persistente del hosting para sobrevivir a reemplazos de contenedor.
+- El panel /ticket setup imita el formato del Centro de Soporte de la referencia: selección de idioma (Español o English) seguida de Soporte, Reemplazo o Pedido no recibido; usa emojis personalizados y conserva el flujo de compras independiente. Incluye formularios bilingües, ayuda rápida, Mis tickets y banner HTTPS opcional.
+- Los paneles persistentes de tienda se recuperan en el arranque mediante los IDs guardados en shop_panels.json; el directorio DATASHOP_DATA_DIR debe mantenerse en almacenamiento persistente del hosting para sobrevivir a reemplazos de contenedor.
 
 ## Panel de reputación
 
@@ -57,9 +57,9 @@ Ejemplos con prefijo: !ping, !ticket claim, !shop list y !shop my-orders.
 
 ## Sistema de tickets
 
-El panel persistente permite seleccionar entre Comprar un artículo, Hacer una consulta, Reportar un problema, Recibir una recompensa y Postular a Workers y completar un formulario de asunto y descripción. Los valores antiguos de ticket se conservan por compatibilidad. Cada usuario tiene un límite configurable de tickets abiertos, hay lista de bloqueo, rutas de categoría/rol por tipo, prioridades, reclamaciones, transferencia, notas internas privadas, respuestas predefinidas por servidor, recordatorios programados, autocierre por inactividad configurable por ticket (desactivado por defecto), botones para bloquear/desbloquear respuestas y valoración por DM persistente tras reinicios. Las transcripciones se generan en HTML con escape de contenido no confiable y límite de tamaño. La eliminación requiere guardar primero una transcripción en el canal de logs; si falla el archivado, el ticket no se borra.
+El panel persistente primero solicita el idioma (Español o English) y después ofrece Soporte, Reemplazo o Pedido no recibido. Abre un formulario de asunto y descripción traducido al idioma elegido. Los valores antiguos de ticket se conservan por compatibilidad. Cada usuario tiene un límite configurable de tickets abiertos, hay lista de bloqueo, rutas de categoría/rol por tipo, prioridades, reclamaciones, transferencia, notas internas privadas, respuestas predefinidas por servidor, recordatorios programados, autocierre por inactividad configurable por ticket (desactivado por defecto), botones para bloquear/desbloquear respuestas y valoración por DM persistente tras reinicios. Las transcripciones se generan en HTML con escape de contenido no confiable y límite de tamaño. La eliminación requiere guardar primero una transcripción en el canal de logs; si falla el archivado, el ticket no se borra.
 
-Puedes configurar categoría y rol de soporte desde el comando /ticket setup. Si no se indica categoría, el bot crea una categoría de tickets cuando haga falta. Los permisos efectivos también dependen de los permisos y la jerarquía de roles del bot en Discord.
+Puedes configurar categoría, rol y banner HTTPS desde /ticket setup; el parámetro banner_url es opcional. Para el prefijo usa !ticket setup #categoría @rol https://enlace-de-imagen. Si no se indica categoría, el bot crea una categoría de tickets cuando haga falta. Los permisos efectivos también dependen de los permisos y la jerarquía de roles del bot en Discord.
 
 ## Tienda y pedidos
 
@@ -77,14 +77,14 @@ El módulo de participación añade estado AFK por servidor, recordatorios persi
 
 ## Configuración y alojamiento
 
-Variables básicas: DISCORD_TOKEN, GUILD_ID, COMMAND_SYNC_SCOPE, BOT_PREFIX, PORT, GRIM MARKET_DATA_DIR y STORE_CURRENCY. COMMAND_SYNC_SCOPE admite auto, guild o global: auto usa comandos por servidor cuando existe GUILD_ID y globales cuando no existe. En modo guild se limpian los registros globales antiguos; en modo global se limpian los registros antiguos del GUILD_ID indicado. No se hace fallback automático a otro scope cuando el ID es incorrecto, para evitar que aparezcan comandos duplicados. Los valores opcionales de canales y roles se documentan en .env.example.
+Variables básicas: DISCORD_TOKEN, GUILD_ID, COMMAND_SYNC_SCOPE, BOT_PREFIX, PORT, DATASHOP_DATA_DIR y STORE_CURRENCY. COMMAND_SYNC_SCOPE admite auto, guild o global: auto usa comandos por servidor cuando existe GUILD_ID y globales cuando no existe. En modo guild se limpian los registros globales antiguos; en modo global se limpian los registros antiguos del GUILD_ID indicado. No se hace fallback automático a otro scope cuando el ID es incorrecto, para evitar que aparezcan comandos duplicados. Los valores opcionales de canales y roles se documentan en .env.example.
 
 Para Render, el repositorio incluye render.yaml:
 - Runtime: Python 3.12.10
 - Build Command: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
 - Start Command: python main.py
 - Health Check: /health
-- Disco persistente montado en /var/data con GRIM MARKET_DATA_DIR=/var/data
+- Disco persistente montado en /var/data con DATASHOP_DATA_DIR=/var/data
 
 Configura DISCORD_TOKEN en el panel privado de Render. GUILD_ID es opcional; al dejarlo vacío, COMMAND_SYNC_SCOPE=auto registra comandos globales. Si defines GUILD_ID, auto registra comandos en ese servidor y retira los comandos globales antiguos. Revisa el coste del plan y del disco persistente antes de aplicar el Blueprint.
 
