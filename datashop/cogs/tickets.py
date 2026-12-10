@@ -18,7 +18,7 @@ from datashop.theme import BRAND_NAME, THEME_COLOR_HEX
 
 log = logging.getLogger("datashop.tickets")
 
-# Default staff role requested for this EXPRESS MARKET ticket setup.
+# Default staff role requested for this GRIM MARKET ticket setup.
 DEFAULT_STAFF_ROLE_ID = 1562619905780486230
 
 EMOJI_SHOP_CART = E["one"]
@@ -209,10 +209,10 @@ def _localized_ticket_label(ticket_type: str, language: str) -> str:
         language, {}
     ).get(ticket_type, (TICKET_TYPES.get(ticket_type, TICKET_TYPES["support"])[0], ""))[0]
 TICKET_PRIORITIES = {
-    "low": ("Baja", "🟢"),
-    "normal": ("Normal", "🟡"),
-    "high": ("Alta", "🟠"),
-    "urgent": ("Urgente", "🔴"),
+    "low": ("Baja", E["check"]),
+    "normal": ("Normal", E["notice"]),
+    "high": ("Alta", E["reward"]),
+    "urgent": ("Urgente", E["alert"]),
 }
 
 async def _build_html_transcript(
@@ -288,17 +288,17 @@ async def _build_html_transcript(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transcripción · {safe_channel}</title>
 <style>
-:root {{ color-scheme: dark; --accent:#8b5cf6; --bg:#111018; --panel:#1b1925; --muted:#aaa5ba; }}
+:root {{ color-scheme: dark; --accent:#00D68F; --bg:#07110D; --panel:#111B16; --muted:#aaa5ba; }}
 * {{ box-sizing:border-box; }}
 body {{ margin:0; padding:24px; background:var(--bg); color:#f5f3ff; font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; }}
 main {{ max-width:1000px; margin:0 auto; }}
-h1 {{ color:#c4b5fd; margin-bottom:6px; }}
+h1 {{ color:#8EF0C3; margin-bottom:6px; }}
 .meta,.muted {{ color:var(--muted); font-size:12px; }}
 .message {{ background:var(--panel); border:1px solid #312b40; border-radius:10px; margin:12px 0; padding:14px 16px; overflow-wrap:anywhere; }}
 .message header {{ display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; margin-bottom:8px; }}
 .body {{ white-space:normal; }}
 .attachments {{ margin:8px 0; padding-left:20px; }}
-a {{ color:#c4b5fd; }}
+a {{ color:#00D68F; }}
 .embedded {{ border-left:3px solid var(--accent); padding:8px 12px; margin-top:8px; background:#14121c; }}
 .notice {{ background:#3a2a13; padding:10px; border-radius:8px; }}
 footer {{ margin-top:24px; color:var(--muted); font-size:12px; }}
@@ -642,7 +642,11 @@ class PurchaseSellerView(discord.ui.View):
         self.cog, self.buyer, self.category = cog, buyer, category
         self.product_id, self.product_name, self.price, self.item = product_id, product_name, price, item
         for key, label in (("chill", "Chill"), ("toji", "Toji")):
-            button = discord.ui.Button(label=label, style=discord.ButtonStyle.primary, emoji="🛍️")
+            button = discord.ui.Button(
+                label=label,
+                style=discord.ButtonStyle.primary,
+                emoji=discord.PartialEmoji.from_str(E["money_rain"] if key == "chill" else E["paypal"]),
+            )
             button.callback = self._choose(key)
             self.add_item(button)
 
@@ -974,7 +978,7 @@ class CloseTicketView(discord.ui.View):
 
     @discord.ui.button(
         label="Cerrar ticket",
-        emoji="🔒",
+        emoji=discord.PartialEmoji.from_str(E["ban"]),
         style=discord.ButtonStyle.danger,
         custom_id="datashop:tickets:close",
     )
@@ -1003,7 +1007,7 @@ class CloseTicketView(discord.ui.View):
 
     @discord.ui.button(
         label="Reclamar",
-        emoji="🙋",
+        emoji=discord.PartialEmoji.from_str(E["alliance"]),
         style=discord.ButtonStyle.secondary,
         custom_id="datashop:tickets:claim",
         row=0,
@@ -1035,7 +1039,7 @@ class CloseTicketView(discord.ui.View):
 
     @discord.ui.button(
         label="Reabrir",
-        emoji="🔓",
+        emoji=discord.PartialEmoji.from_str(E["check"]),
         style=discord.ButtonStyle.success,
         custom_id="datashop:tickets:reopen",
         row=1,
