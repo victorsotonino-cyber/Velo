@@ -97,7 +97,7 @@ class Moderation(commands.Cog):
             return
         embed = discord.Embed(
             title=f"🛡️ Moderación · {action}"[:256],
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(name="Moderador", value=f"{ctx.author} (`{ctx.author.id}`)", inline=False)
