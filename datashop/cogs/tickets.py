@@ -748,7 +748,7 @@ class PurchaseCategoryView(discord.ui.View):
                 ),
                 color=discord.Color.from_str(THEME_COLOR_HEX),
             )
-            embed.set_footer(text="GRIM MARKET · Compra segura")
+            embed.set_footer(text="{BRAND_NAME} · Compra segura")
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
         return callback
 
@@ -1022,12 +1022,12 @@ class CloseTicketView(discord.ui.View):
         if _topic_value(channel, "DATASHOP_CLOSED") == "1":
             await interaction.response.send_message("Reabre el ticket antes de reclamarlo.", ephemeral=True)
             return
-        current = _topic_value(channel, "GRIM MARKET_CLAIMED_BY")
+        current = _topic_value(channel, "DATASHOP_CLAIMED_BY")
         if current and current != str(interaction.user.id):
             await interaction.response.send_message(f"Ya está reclamado por <@{current}>.", ephemeral=True)
             return
         try:
-            await channel.edit(topic=_set_topic_value(channel, "GRIM MARKET_CLAIMED_BY", str(interaction.user.id)))
+            await channel.edit(topic=_set_topic_value(channel, "DATASHOP_CLAIMED_BY", str(interaction.user.id)))
         except discord.HTTPException:
             await interaction.response.send_message("No pude reclamarlo; comprueba mis permisos.", ephemeral=True)
             return
@@ -1106,7 +1106,7 @@ class Tickets(commands.Cog):
                 if not _is_ticket(channel) or _topic_value(channel, "DATASHOP_CLOSED") == "1":
                     continue
                 minutes = _parse_inactivity_minutes(
-                    _topic_value(channel, "GRIM MARKET_AUTOCLOSE_MINUTES")
+                    _topic_value(channel, "DATASHOP_AUTOCLOSE_MINUTES")
                 )
                 if minutes is None or channel.last_message_id is None:
                     continue
@@ -1320,12 +1320,15 @@ class Tickets(commands.Cog):
         ticket_type: str = "support",
         subject: str = "Consulta de soporte",
         details: str = "Sin detalles adicionales",
+        language: str = "es",
     ) -> discord.TextChannel | None:
+        language = language if language in TICKET_LANGUAGE_COPY else "es"
         key = (guild.id, member.id)
         lock = self._creation_locks.setdefault(key, asyncio.Lock())
         async with lock:
             return await self._create_ticket_locked(
-                guild, member, ticket_type=ticket_type, subject=subject, details=details
+                guild, member, ticket_type=ticket_type, subject=subject, details=details,
+                language=language,
             )
 
     async def _create_ticket_locked(
@@ -1336,7 +1339,10 @@ class Tickets(commands.Cog):
         ticket_type: str,
         subject: str,
         details: str,
+        language: str = "es",
     ) -> discord.TextChannel | None:
+        language = language if language in TICKET_LANGUAGE_COPY else "es"
+        copy = TICKET_LANGUAGE_COPY[language]
         settings = _get_settings(guild.id)
         blacklist = get_guild_data("ticket_blacklist.json", guild.id, {})
         if isinstance(blacklist, dict) and str(member.id) in blacklist:
@@ -1403,50 +1409,50 @@ class Tickets(commands.Cog):
 
         if not isinstance(category, discord.CategoryChannel):
             category = await guild.create_category(
-                "GRIM MARKET • Tickets",
+                f"{BRAND_NAME} • Tickets",
                 overwrites={guild.default_role: discord.PermissionOverwrite(view_channel=False)},
             )
             settings["ticket_category_id"] = category.id
             set_guild_data("settings.json", guild.id, settings)
 
-        label, emoji = TICKET_TYPES[ticket_type]
+        label = _localized_ticket_label(ticket_type, language)
+        emoji = TICKET_TYPES[ticket_type][1]
         safe_name = "".join(ch.lower() if ch.isalnum() else "-" for ch in member.display_name)
         safe_name = "-".join(part for part in safe_name.split("-") if part)[:25] or "cliente"
         channel = await guild.create_text_channel(
             name=f"ticket-{ticket_type}-{safe_name}"[:90],
             category=category,
             overwrites=overwrites,
-            topic=f"DATASHOP_OWNER={member.id};DATASHOP_CLOSED=0;DATASHOP_TYPE={ticket_type};DATASHOP_PRIORITY=normal",
+            topic=f"DATASHOP_OWNER={member.id};DATASHOP_CLOSED=0;DATASHOP_TYPE={ticket_type};DATASHOP_PRIORITY=normal;GRIM_LANGUAGE={language}",
             reason=f"Ticket de {label} abierto por {member} ({member.id})",
         )
         embed = discord.Embed(
-            title=f"{E['brand']} {emoji} GRIM MARKET • {label}",
+            title=f"{E['brand']} {emoji} {BRAND_NAME} • {label}",
             description=(
-                f"{E['admin']} **Cliente:** {member.mention}\n"
-                f"{E['fifteen']} **Asunto:** {subject.strip()[:100]}\n\n"
+                f"{E['admin']} **{copy['customer']}:** {member.mention}\n"
+                f"{E['fifteen']} **{copy['request']}:** {subject.strip()[:100]}\n\n"
                 f"{details.strip()[:1200]}\n\n"
-                f"{E['notice']} El equipo de soporte atenderá esta solicitud aquí. "
-                f"No publiques contraseñas, tokens ni datos de pago privados."
+                f"{E['notice']} {copy['welcome']} {copy['protection_text']}"
             ),
             color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(
-            name=f"{E['base']} Estado",
-            value=f"{E['loading']} Abierto · Prioridad normal",
+            name=f"{E['base']} Estado / Status",
+            value=f"{E['loading']} Open · Normal",
             inline=True,
         )
         embed.add_field(
-            name=f"{E['crown']} Cliente",
+            name=f"{E['crown']} {copy['customer']}",
             value=f"{member.mention}\n{member.id}",
             inline=True,
         )
         embed.add_field(
-            name=f"{E['tarjeta']} Protección",
-            value=f"{E['x_alert']} No compartas códigos, contraseñas ni datos completos de tarjetas.",
+            name=f"{E['tarjeta']} {copy['protection']}",
+            value=f"{E['x_alert']} {copy['protection_text']}",
             inline=False,
         )
-        embed.set_footer(text=f"{E['alliance']} GRIM MARKET • Ticket {channel.id} • {E['typing']}")
+        embed.set_footer(text=f"{E['alliance']} {BRAND_NAME} • Ticket {channel.id} • {E['typing']}")
         try:
             role_mentions = " ".join(role.mention for role in support_roles)
             await channel.send(
@@ -1541,7 +1547,7 @@ class Tickets(commands.Cog):
             await channel.set_permissions(
                 owner,
                 view_channel=True,
-                send_messages=_topic_value(channel, "GRIM MARKET_LOCKED") != "1",
+                send_messages=_topic_value(channel, "DATASHOP_LOCKED") != "1",
                 read_message_history=True,
                 attach_files=True,
                 embed_links=True,
@@ -1592,41 +1598,34 @@ class Tickets(commands.Cog):
         set_guild_data("settings.json", ctx.guild.id, settings)
 
         embed = discord.Embed(
-            title=f"{E['brand']} {E['crown']} GRIM MARKET · CENTRO DE ATENCIÓN",
+            title=f"{E['brand']} {E['crown']} {BRAND_NAME} · PREMIUM SUPPORT",
             description=(
-                f"{E['notice']} **Bienvenido al centro oficial de tickets.**\n"
-                "Selecciona una opción y el equipo te atenderá en un canal privado.\n\n"
-                f"{E['one']} **Compras:** pulsa Comprar y elige categoría, producto y vendedor.\n"
-                f"{E['mimir']} **Soporte:** utiliza el menú para consultas, reportes, recompensas o Workers.\n"
-                f"{E['typing']} Completa la información con claridad para recibir ayuda más rápido."
+                f"{E['notice']} **Bienvenido al centro oficial de atención.**\n"
+                "Selecciona el idioma en el botón para comenzar. Después podrás elegir "
+                "Soporte, Reemplazo o Pedido no recibido y completar un formulario privado.\n\n"
+                f"{E['one']} **Compras:** utiliza `!shop panel` para consultar productos, precios y stock.\n"
+                f"{E['mimir']} **Soporte:** explica tu consulta con claridad.\n"
+                f"{E['typing']} El equipo responderá dentro de tu canal privado."
             ),
             color=discord.Color.from_str(THEME_COLOR_HEX),
             timestamp=discord.utils.utcnow(),
         )
-        if ctx.guild.icon:
-            embed.set_thumbnail(url=ctx.guild.icon.url)
         embed.add_field(
-            name=f"{E['money_rain']} TIENDA Y COMPRAS",
+            name=f"{E['mimir']} TIPOS DE TICKET",
             value=(
-                f"{E['two']} Streaming · Discord · IA\n"
-                f"{E['g9']} Pavos · Robux · Cuentas · Minecraft\n"
-                f"{E['gaming']} Consulta el precio y stock dentro del panel antes de abrir tu solicitud."
+                f"{E['mimir']} **Soporte** · Ayuda general\n"
+                f"{E['reward']} **Reemplazo** · Sustitución de producto\n"
+                f"{E['alert']} **Pedido no recibido** · Seguimiento de entrega"
             ),
-            inline=True,
-        )
-        embed.add_field(
-            name=f"{E['admin']} SOPORTE Y COMUNIDAD",
-            value=(
-                f"{E['alliance']} Consultas y asistencia\n"
-                f"{E['ani']} Reportes y problemas\n"
-                f"{E['reward']} Recompensas y Workers"
-            ),
-            inline=True,
-        )
-        embed.add_field(
-            name=f"{E['tarjeta']} PAGOS",
-            value=f"{E['paypal']} Método de pago confirmado por el vendedor\n{E['check']} Verificación manual antes de marcar el pedido como pagado.",
             inline=False,
+        )
+        embed.add_field(
+            name=f"{E['tarjeta']} COMPRAS Y PAGOS",
+            value=(
+                f"{E['paypal']} Los métodos de pago se confirman dentro de la compra.\n"
+                f"{E['check']} El equipo verifica manualmente los pagos antes de marcar un pedido como pagado."
+            ),
+            inline=True,
         )
         staff_role_id = settings.get("staff_role_id") or self.bot.settings.staff_role_id
         try:
@@ -1635,8 +1634,8 @@ class Tickets(commands.Cog):
             staff_role = None
         embed.add_field(
             name=f"{E['crown']} PERSONAL DE SOPORTE",
-            value=staff_role.mention if staff_role else f"{E['alert']} Sin rol configurado · usa !ticket setup #categoría @rol",
-            inline=False,
+            value=staff_role.mention if staff_role else f"{E['alert']} Sin rol configurado · usa `!ticket setup`",
+            inline=True,
         )
         embed.add_field(
             name=f"{E['alerta']} SEGURIDAD Y NORMAS",
@@ -1648,9 +1647,37 @@ class Tickets(commands.Cog):
             inline=False,
         )
         embed.set_footer(
-            text=f"{E['fifteen']} GRIM MARKET · Atención organizada y segura {E['tarjeta_alt']} {E['loading']} {E['pepe']} {E['check']}"
+            text=f"{E['fifteen']} {BRAND_NAME} · Atención organizada y segura {E['tarjeta_alt']} {E['loading']} {E['pepe']} {E['check']}"
         )
+        banner_url = str(settings.get("ticket_banner_url") or "").strip()
+        parsed_banner = urlparse(banner_url)
+        if parsed_banner.scheme == "https" and parsed_banner.netloc:
+            embed.set_image(url=banner_url)
+        elif ctx.guild.icon:
+            embed.set_thumbnail(url=ctx.guild.icon.url)
         await send_context(ctx, embed=embed, view=TicketPanelView(self))
+
+    @ticket.command(name="banner", description="Configura el banner HTTPS del panel de tickets.")
+    @commands.guild_only()
+    async def set_ticket_banner(self, ctx: commands.Context, *, image_url: str) -> None:
+        if not isinstance(ctx.author, discord.Member) or not ctx.author.guild_permissions.manage_guild:
+            await send_context(ctx, f"{E['alert']} Necesitas Gestionar servidor para cambiar el banner.")
+            return
+        settings = _get_settings(ctx.guild.id)
+        clean_url = image_url.strip()
+        if clean_url.casefold() in {"off", "reset", "none", "quitar"}:
+            settings.pop("ticket_banner_url", None)
+            set_guild_data("settings.json", ctx.guild.id, settings)
+            await send_context(ctx, f"{E['check']} Banner del panel desactivado.")
+            return
+        parsed = urlparse(clean_url)
+        if parsed.scheme != "https" or not parsed.netloc or len(clean_url) > 500:
+            await send_context(ctx, f"{E['alert']} Usa un enlace HTTPS válido de una imagen.")
+            return
+        settings["ticket_banner_url"] = clean_url
+        set_guild_data("settings.json", ctx.guild.id, settings)
+        await send_context(ctx, f"{E['check']} Banner guardado. Vuelve a usar `!ticket setup` para publicar el panel actualizado.")
+
 
     @commands.hybrid_command(name="ticket-product-category", description="Asigna un producto del catálogo a una categoría del panel de compra.")
     @commands.guild_only()
@@ -1713,11 +1740,11 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Reabre el ticket antes de reclamarlo.")
             return
-        current = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
+        current = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
         if current and current != str(author.id):
             await send_context(ctx, f"Este ticket ya está reclamado por <@{current}>.")
             return
-        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY", str(author.id)))
+        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "DATASHOP_CLAIMED_BY", str(author.id)))
         await send_context(ctx, f"✋ Ticket reclamado por {author.mention}.")
 
     @ticket.command(name="unclaim", description="Libera el ticket reclamado.")
@@ -1729,14 +1756,14 @@ class Tickets(commands.Cog):
         if author is None or not self.is_staff(author, ctx.channel):
             await send_context(ctx, "Solo el personal configurado puede liberar tickets.")
             return
-        current = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
+        current = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
         if current is None:
             await send_context(ctx, "Este ticket no está reclamado.")
             return
         if current != str(author.id) and not author.guild_permissions.manage_channels and not author.guild_permissions.administrator:
             await send_context(ctx, "Solo quien lo reclamó o un moderador con Gestionar canales puede liberarlo.")
             return
-        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY", None))
+        await ctx.channel.edit(topic=_set_topic_value(ctx.channel, "DATASHOP_CLAIMED_BY", None))
         await send_context(ctx, "✅ Ticket liberado para el equipo.")
 
     @ticket.command(name="reopen", description="Reabre un ticket cerrado.")
@@ -1989,7 +2016,7 @@ class Tickets(commands.Cog):
         lines = []
         for channel in items[:15]:
             owner_id = _ticket_owner(channel)
-            claimed = _topic_value(channel, "GRIM MARKET_CLAIMED_BY")
+            claimed = _topic_value(channel, "DATASHOP_CLAIMED_BY")
             priority = _topic_value(channel, "DATASHOP_PRIORITY") or "normal"
             label, emoji = TICKET_PRIORITIES.get(priority, TICKET_PRIORITIES["normal"])
             lines.append(f"{channel.mention} · <@{owner_id}> · {emoji} {label}" + (f" · asignado a <@{claimed}>" if claimed else ""))
@@ -2005,7 +2032,7 @@ class Tickets(commands.Cog):
             return
         all_items = [channel for channel in ctx.guild.text_channels if self._valid_ticket(channel)]
         opened = [channel for channel in all_items if _topic_value(channel, "DATASHOP_CLOSED") != "1"]
-        claimed = [channel for channel in opened if _topic_value(channel, "GRIM MARKET_CLAIMED_BY")]
+        claimed = [channel for channel in opened if _topic_value(channel, "DATASHOP_CLAIMED_BY")]
         ratings = get_guild_data("ticket_ratings.json", ctx.guild.id, [])
         valid_ratings = [item.get("rating") for item in ratings if isinstance(item, dict) and isinstance(item.get("rating"), int)] if isinstance(ratings, list) else []
         average = sum(valid_ratings) / len(valid_ratings) if valid_ratings else None
@@ -2154,7 +2181,7 @@ class Tickets(commands.Cog):
         type_label = TICKET_TYPES.get(ticket_type, ("Soporte", "🛠️"))[0]
         priority = _topic_value(ctx.channel, "DATASHOP_PRIORITY") or "normal"
         priority_label, priority_emoji = TICKET_PRIORITIES.get(priority, TICKET_PRIORITIES["normal"])
-        claimed_id = _topic_value(ctx.channel, "GRIM MARKET_CLAIMED_BY")
+        claimed_id = _topic_value(ctx.channel, "DATASHOP_CLAIMED_BY")
         embed = discord.Embed(
             title="👤 Ficha del cliente",
             description=f"Cliente: {owner.mention}\nCuenta: **{owner}**\nID: {owner.id}",
@@ -2323,7 +2350,7 @@ class Tickets(commands.Cog):
             return
         try:
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES", str(minutes)),
+                topic=_set_topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES", str(minutes)),
                 reason=f"Autocierre por inactividad configurado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2343,12 +2370,12 @@ class Tickets(commands.Cog):
         if not isinstance(ctx.author, discord.Member) or not self.is_staff(ctx.author, ctx.channel):
             await send_context(ctx, "Solo el personal asignado a esta ruta puede cambiar el autocierre.")
             return
-        if _topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES") is None:
+        if _topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES") is None:
             await send_context(ctx, "Este ticket no tiene autocierre configurado.")
             return
         try:
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "GRIM MARKET_AUTOCLOSE_MINUTES", None),
+                topic=_set_topic_value(ctx.channel, "DATASHOP_AUTOCLOSE_MINUTES", None),
                 reason=f"Autocierre por inactividad desactivado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2368,7 +2395,7 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Este ticket ya está cerrado.")
             return
-        if _topic_value(ctx.channel, "GRIM MARKET_LOCKED") == "1":
+        if _topic_value(ctx.channel, "DATASHOP_LOCKED") == "1":
             await send_context(ctx, "Este ticket ya está bloqueado.")
             return
         owner_id = _ticket_owner(ctx.channel)
@@ -2390,7 +2417,7 @@ class Tickets(commands.Cog):
                 owner, overwrite=overwrite, reason=f"Ticket bloqueado por {ctx.author}"
             )
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "GRIM MARKET_LOCKED", "1"),
+                topic=_set_topic_value(ctx.channel, "DATASHOP_LOCKED", "1"),
                 reason=f"Ticket bloqueado por {ctx.author}",
             )
         except discord.HTTPException:
@@ -2410,7 +2437,7 @@ class Tickets(commands.Cog):
         if _topic_value(ctx.channel, "DATASHOP_CLOSED") == "1":
             await send_context(ctx, "Reabre el ticket antes de permitir respuestas.")
             return
-        if _topic_value(ctx.channel, "GRIM MARKET_LOCKED") != "1":
+        if _topic_value(ctx.channel, "DATASHOP_LOCKED") != "1":
             await send_context(ctx, "Este ticket no está bloqueado.")
             return
         owner_id = _ticket_owner(ctx.channel)
@@ -2432,7 +2459,7 @@ class Tickets(commands.Cog):
                 owner, overwrite=overwrite, reason=f"Ticket desbloqueado por {ctx.author}"
             )
             await ctx.channel.edit(
-                topic=_set_topic_value(ctx.channel, "GRIM MARKET_LOCKED", None),
+                topic=_set_topic_value(ctx.channel, "DATASHOP_LOCKED", None),
                 reason=f"Ticket desbloqueado por {ctx.author}",
             )
         except discord.HTTPException:
