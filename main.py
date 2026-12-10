@@ -24,7 +24,7 @@ def start_health_server(bot: DataShopBot, port: int) -> ThreadingHTTPServer:
                 return
             ready = bot.is_ready()
             body = json.dumps({
-                "service": "DATASHOP",
+                "service": "GRIM MARKET",
                 "status": "online" if ready else "starting",
             }).encode("utf-8")
             self.send_response(200 if ready else 503)
