@@ -1,4 +1,4 @@
-"""Custom DATASHOP store emojis.
+"""Custom Grim Market store emojis.
 
 Use these tokens in message/embed text. Interactive component buttons/select options
 should prefer Unicode or a guild-resolved Emoji object to avoid Discord 50035 errors.
