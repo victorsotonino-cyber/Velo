@@ -7,6 +7,7 @@ import discord
 from discord.ext import commands
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 from datashop.storage import get_guild_data, set_guild_data
 
 log = logging.getLogger("datashop.moderation")
@@ -96,7 +97,7 @@ class Moderation(commands.Cog):
             return
         embed = discord.Embed(
             title=f"🛡️ Moderación · {action}"[:256],
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
             timestamp=discord.utils.utcnow(),
         )
         embed.add_field(name="Moderador", value=f"{ctx.author} (`{ctx.author.id}`)", inline=False)
