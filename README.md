@@ -1,6 +1,6 @@
-# DATASHOP Discord Bot — Python
+# GRIM MARKET Discord Bot — Python
 
-DATASHOP es un bot multipropósito para Discord construido con Python y discord.py. Está organizado por módulos, admite comandos slash y de prefijo, y guarda configuración y registros separados por servidor. Las funciones toman como referencia patrones habituales de aplicaciones de soporte, moderación y comunidad del directorio de Discord; no copia el código privado de otras aplicaciones.
+GRIM MARKET es un bot multipropósito para Discord construido con Python y discord.py. Está organizado por módulos, admite comandos slash y de prefijo, y guarda configuración y registros separados por servidor. Las funciones toman como referencia patrones habituales de aplicaciones de soporte, moderación y comunidad del directorio de Discord; no copia el código privado de otras aplicaciones.
 
 ## Requisitos
 
@@ -49,7 +49,7 @@ Ejemplos con prefijo: !ping, !ticket claim, !shop list y !shop my-orders.
 - Publica un panel público de tienda en el canal actual con /shop panel. Incluye productos destacados, selector para comprar, vista privada del carrito, vista privada de pedidos y botón para actualizar el catálogo.
 - Abre /botconfig panel para configurar canales y rol con selectores de Discord y alternar AutoMod, bienvenida y autorol. El panel de administración es efímero y solo aplica cambios a administradores.
 - El panel /ticket setup imita el formato del Centro de Soporte de la referencia: selector para Comprar un artículo, Hacer una consulta, Reportar un problema, Recibir una recompensa y Postular a Workers; usa los cinco emojis personalizados dados y asigna el rol global de staff <@&1562619905780486230> por defecto. Incluye formulario modal, ayuda rápida y resumen de tickets abiertos.
-- Los paneles persistentes de tienda se recuperan en el arranque mediante los IDs guardados en shop_panels.json; el directorio DATASHOP_DATA_DIR debe mantenerse en almacenamiento persistente del hosting para sobrevivir a reemplazos de contenedor.
+- Los paneles persistentes de tienda se recuperan en el arranque mediante los IDs guardados en shop_panels.json; el directorio GRIM MARKET_DATA_DIR debe mantenerse en almacenamiento persistente del hosting para sobrevivir a reemplazos de contenedor.
 
 ## Panel de reputación
 
@@ -77,14 +77,14 @@ El módulo de participación añade estado AFK por servidor, recordatorios persi
 
 ## Configuración y alojamiento
 
-Variables básicas: DISCORD_TOKEN, GUILD_ID, COMMAND_SYNC_SCOPE, BOT_PREFIX, PORT, DATASHOP_DATA_DIR y STORE_CURRENCY. COMMAND_SYNC_SCOPE admite auto, guild o global: auto usa comandos por servidor cuando existe GUILD_ID y globales cuando no existe. En modo guild se limpian los registros globales antiguos; en modo global se limpian los registros antiguos del GUILD_ID indicado. No se hace fallback automático a otro scope cuando el ID es incorrecto, para evitar que aparezcan comandos duplicados. Los valores opcionales de canales y roles se documentan en .env.example.
+Variables básicas: DISCORD_TOKEN, GUILD_ID, COMMAND_SYNC_SCOPE, BOT_PREFIX, PORT, GRIM MARKET_DATA_DIR y STORE_CURRENCY. COMMAND_SYNC_SCOPE admite auto, guild o global: auto usa comandos por servidor cuando existe GUILD_ID y globales cuando no existe. En modo guild se limpian los registros globales antiguos; en modo global se limpian los registros antiguos del GUILD_ID indicado. No se hace fallback automático a otro scope cuando el ID es incorrecto, para evitar que aparezcan comandos duplicados. Los valores opcionales de canales y roles se documentan en .env.example.
 
 Para Render, el repositorio incluye render.yaml:
 - Runtime: Python 3.12.10
 - Build Command: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
 - Start Command: python main.py
 - Health Check: /health
-- Disco persistente montado en /var/data con DATASHOP_DATA_DIR=/var/data
+- Disco persistente montado en /var/data con GRIM MARKET_DATA_DIR=/var/data
 
 Configura DISCORD_TOKEN en el panel privado de Render. GUILD_ID es opcional; al dejarlo vacío, COMMAND_SYNC_SCOPE=auto registra comandos globales. Si defines GUILD_ID, auto registra comandos en ese servidor y retira los comandos globales antiguos. Revisa el coste del plan y del disco persistente antes de aplicar el Blueprint.
 
