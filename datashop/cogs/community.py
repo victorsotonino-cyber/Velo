@@ -8,6 +8,7 @@ import discord
 from discord.ext import commands
 
 from datashop.respond import send_context
+from datashop.theme import THEME_COLOR_HEX
 from datashop.storage import get_guild_data, set_guild_data
 
 log = logging.getLogger("datashop.community")
@@ -43,13 +44,13 @@ def _legit_display_count(raw_votes: object, starting_count: object = LEGIT_INITI
 
 def _legit_embed(guild: discord.Guild, displayed_count: int) -> discord.Embed:
     embed = discord.Embed(
-        title="✦ ¿ES FLUX STORE LEGIT? ✦",
+        title="✦ ¿ES GRIM MARKET LEGIT? ✦",
         description=(
             "Si tu experiencia con la tienda fue positiva, confirma abajo. "
             "Cada persona cuenta una sola vez.\n\n"
             "Puedes actualizar tu respuesta cuando quieras."
         ),
-        color=discord.Color.from_str("#7C3AED"),
+        color=discord.Color.from_str("THEME_COLOR_HEX"),
         timestamp=discord.utils.utcnow(),
     )
     if guild.icon:
@@ -59,7 +60,7 @@ def _legit_embed(guild: discord.Guild, displayed_count: int) -> discord.Embed:
         value=f"**{displayed_count}**",
         inline=False,
     )
-    embed.set_footer(text="FLUX STORE • Las respuestas se pueden actualizar")
+    embed.set_footer(text="GRIM MARKET • Las respuestas se pueden actualizar")
     return embed
 
 
@@ -294,7 +295,7 @@ class Community(commands.Cog):
         embed = discord.Embed(
             title="💡 Nueva sugerencia",
             description=text.strip()[:3500],
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_author(name=str(ctx.author), icon_url=ctx.author.display_avatar.url)
         embed.set_footer(text=f"Enviado por {ctx.author.id}")
@@ -316,7 +317,7 @@ class Community(commands.Cog):
         embed = discord.Embed(
             title=f"📊 {question}",
             description="\n".join(f"{reactions[index]} **{choice}**" for index, choice in enumerate(choices)),
-            color=discord.Color.from_str("#8B5CF6"),
+            color=discord.Color.from_str("THEME_COLOR_HEX"),
         )
         embed.set_footer(text=f"Encuesta creada por {ctx.author}")
         message = await ctx.send(embed=embed)
