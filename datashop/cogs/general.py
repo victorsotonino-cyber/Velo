@@ -26,7 +26,7 @@ class General(commands.Cog):
                 f"Prefijo actual: {self.bot.settings.prefix}\n"
                 "Los comandos híbridos también están disponibles con prefijo."
             ),
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.add_field(name="Comandos con prefijo", value=", ".join(names[:35]) or "Sin comandos", inline=False)
         embed.add_field(name="Comandos slash", value=", ".join("/" + name for name in slash[:25]) or "Sin comandos", inline=False)
@@ -39,7 +39,7 @@ class General(commands.Cog):
         embed = discord.Embed(
             title="🏓 GRIM MARKET | Pong",
             description=f"Gateway: {gateway_ms} ms",
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         if ctx.interaction:
             response_ms = max(
@@ -57,7 +57,7 @@ class General(commands.Cog):
             return
         embed = discord.Embed(
             title=f"Información del servidor • {guild.name}",
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
@@ -76,7 +76,7 @@ class General(commands.Cog):
             return
         embed = discord.Embed(
             title=f"Información de usuario • {member}",
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.set_thumbnail(url=member.display_avatar.url)
         embed.add_field(name="ID", value=str(member.id), inline=True)
