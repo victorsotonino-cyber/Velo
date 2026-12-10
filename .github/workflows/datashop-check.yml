@@ -1,4 +1,4 @@
-name: DATASHOP checks
+name: GRIM MARKET checks
 on:
   push:
     branches: [rebuild/datashop-prefix-v1]
