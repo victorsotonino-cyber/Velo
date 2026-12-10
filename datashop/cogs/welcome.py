@@ -3,6 +3,8 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from datashop.theme import THEME_COLOR_HEX
+
 from datashop.storage import get_guild_data, set_guild_data
 
 
@@ -30,7 +32,7 @@ class Welcome(commands.Cog):
     @commands.has_guild_permissions(manage_guild=True)
     async def welcome(self, ctx: commands.Context) -> None:
         await ctx.send(
-            "**👋 Configuración de bienvenida DATASHOP**\n"
+            "**👋 Configuración de bienvenida GRIM MARKET**\n"
             "!welcome setup #canal [mensaje] — configura el canal y, opcionalmente, el mensaje.\n"
             "!welcome message <texto> — cambia el mensaje.\n"
             "!welcome test — envía una prueba.\n"
@@ -94,18 +96,18 @@ class Welcome(commands.Cog):
             .replace("{server}", discord.utils.escape_markdown(ctx.guild.name))
             .replace("{count}", str(ctx.guild.member_count or 0))
         )
-        color_raw = str(settings.get("welcome_color", "#8B5CF6"))
+        color_raw = str(settings.get("welcome_color", "THEME_COLOR_HEX"))
         try:
             color = discord.Color.from_str(color_raw)
         except (ValueError, TypeError):
-            color = discord.Color.from_str("#8B5CF6")
+            color = discord.Color.from_str("THEME_COLOR_HEX")
         embed = discord.Embed(
             title=str(settings.get("welcome_title") or "👋 ¡Bienvenido/a!")[:256],
             description=rendered[:4000],
             color=color,
         )
         embed.set_thumbnail(url=ctx.author.display_avatar.url)
-        embed.set_footer(text="Prueba del sistema de bienvenida · DATASHOP")
+        embed.set_footer(text="Prueba del sistema de bienvenida · GRIM MARKET")
         try:
             await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions(users=[ctx.author]))
         except discord.Forbidden:
@@ -146,7 +148,7 @@ class Welcome(commands.Cog):
         channel = ctx.guild.get_channel(int(channel_id)) if channel_id else None
         enabled = bool(channel_id) and not settings.get("welcome_disabled", False)
         embed = discord.Embed(
-            title="👋 Estado de bienvenida · DATASHOP",
+            title="👋 Estado de bienvenida · GRIM MARKET",
             color=discord.Color.green() if enabled else discord.Color.orange(),
         )
         embed.add_field(name="Estado", value="🟢 Activo" if enabled else "🔴 Inactivo", inline=True)
