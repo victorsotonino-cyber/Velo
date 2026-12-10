@@ -108,7 +108,7 @@ class DataShopBot(commands.Bot):
         except discord.HTTPException:
             log.exception(
                 "No se pudieron sincronizar los comandos slash globales. "
-                "DATASHOP seguirá arrancando; los comandos por prefijo permanecen disponibles."
+                "GRIM MARKET seguirá arrancando; los comandos por prefijo permanecen disponibles."
             )
 
     async def on_ready(self) -> None:
@@ -116,7 +116,7 @@ class DataShopBot(commands.Bot):
             await self.change_presence(
                 activity=discord.Activity(
                     type=discord.ActivityType.watching,
-                    name=f"EXPRESS MARKET | {self.settings.prefix}help",
+                    name=f"GRIM MARKET | {self.settings.prefix}help",
                 ),
                 status=discord.Status.online,
             )
@@ -130,7 +130,7 @@ class DataShopBot(commands.Bot):
         if isinstance(error, commands.CommandNotFound):
             if ctx.guild is not None and ctx.message.content.startswith(self.settings.prefix):
                 try:
-                    await ctx.send("❌ Este comando no está registrado en DATASHOP. Usa `!help` para ver los comandos disponibles.")
+                    await ctx.send("❌ Este comando no está registrado en GRIM MARKET. Usa `!help` para ver los comandos disponibles.")
                 except discord.HTTPException:
                     pass
             return
