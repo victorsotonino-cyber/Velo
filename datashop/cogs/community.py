@@ -50,7 +50,7 @@ def _legit_embed(guild: discord.Guild, displayed_count: int) -> discord.Embed:
             "Cada persona cuenta una sola vez.\n\n"
             "Puedes actualizar tu respuesta cuando quieras."
         ),
-        color=discord.Color.from_str("THEME_COLOR_HEX"),
+        color=discord.Color.from_str(THEME_COLOR_HEX),
         timestamp=discord.utils.utcnow(),
     )
     if guild.icon:
@@ -295,7 +295,7 @@ class Community(commands.Cog):
         embed = discord.Embed(
             title="💡 Nueva sugerencia",
             description=text.strip()[:3500],
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.set_author(name=str(ctx.author), icon_url=ctx.author.display_avatar.url)
         embed.set_footer(text=f"Enviado por {ctx.author.id}")
@@ -317,7 +317,7 @@ class Community(commands.Cog):
         embed = discord.Embed(
             title=f"📊 {question}",
             description="\n".join(f"{reactions[index]} **{choice}**" for index, choice in enumerate(choices)),
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.set_footer(text=f"Encuesta creada por {ctx.author}")
         message = await ctx.send(embed=embed)
