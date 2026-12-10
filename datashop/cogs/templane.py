@@ -119,7 +119,7 @@ class Template(commands.Cog):
                 "desde los ajustes de tu servidor. Los roles se crean sin permisos administrativos "
                 "automáticos por seguridad."
             ),
-            color=discord.Color.from_str("THEME_COLOR_HEX"),
+            color=discord.Color.from_str(THEME_COLOR_HEX),
         )
         embed.add_field(name="Roles nuevos", value=str(created_roles), inline=True)
         embed.add_field(name="Roles existentes", value=str(existing_roles), inline=True)
