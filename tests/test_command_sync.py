@@ -109,11 +109,14 @@ class ProductionExtensionLoadingTests(unittest.IsolatedAsyncioTestCase):
                 "datashop.cogs.configuration",
                 "datashop.cogs.templane",
                 "datashop.cogs.welcome",
+                "datashop.cogs.verification",
             }
             self.assertEqual(set(bot.extensions), expected)
             self.assertIsNotNone(bot.get_command("ticket"))
             self.assertIsNotNone(bot.get_command("ticket setup"))
             self.assertIsNotNone(bot.get_command("ticket control"))
+            self.assertIsNotNone(bot.get_command("verify"))
+            self.assertIsNotNone(bot.get_command("verify setup"))
         finally:
             await bot.close()
 
@@ -129,6 +132,7 @@ class CommandNamespaceTests(unittest.IsolatedAsyncioTestCase):
             "datashop.cogs.community",
             "datashop.cogs.engagement",
             "datashop.cogs.configuration",
+            "datashop.cogs.verification",
         )
         try:
             for extension in extensions:
