@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, patch
 from datashop.bot import DataShopBot
 from datashop.config import Settings
 from datashop.cogs.tickets import DEFAULT_STAFF_ROLE_ID, PUBLIC_TICKET_TYPE_KEYS, TICKET_TYPES, Tickets, TicketPanelView, TicketLanguageView, TicketCategoryView, TicketRatingView, _build_html_transcript, _canned_reply_key, _is_ticket, _parse_inactivity_minutes, _staff_role_ids
+from datashop.cogs.verification import VerificationPanelView, VERIFICATION_CUSTOM_ID
 from datashop.cogs.community import LEGIT_INITIAL_COUNT, LegitVoteView, _legit_display_count, _legit_yes_count, _normalize_legit_votes
 from datashop.cogs.store import ShopPanelView, _safe_int, _safe_money
 from datashop.emojis import STORE_EMOJIS
@@ -285,6 +286,17 @@ class TicketTranscriptTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("&lt;script&gt;", document)
         self.assertIn("&lt;Guild &quot;unsafe&quot;&gt;", document)
 
+    def test_verification_panel_is_persistent_and_uses_custom_brand_emoji(self) -> None:
+        view = VerificationPanelView()
+        self.assertIsNone(view.timeout)
+        self.assertEqual(len(view.children), 1)
+        button = view.children[0]
+        self.assertIsInstance(button, discord.ui.Button)
+        self.assertEqual(button.custom_id, VERIFICATION_CUSTOM_ID)
+        self.assertEqual(button.label, "Verificarme")
+        self.assertEqual(str(button.emoji), "<a:checkmark:1458227574009368598>")
+        view.stop()
+
     def test_ticket_rating_view_is_persistent_and_uses_unique_custom_ids(self) -> None:
         view = TicketRatingView(guild_id=1, channel_id=2, owner_id=3)
         self.assertIsNone(view.timeout)
@@ -331,7 +343,7 @@ class CommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
                 "ticket", "shop", "vouch", "vouches", "vouch-channel", "vouch-channel-reset",
                 "suggestion", "poll", "legit", "botconfig",
                 "afk", "remind", "reminders", "reminder-cancel", "rank", "leaderboard",
-                "giveaway", "say", "announce",
+                "giveaway", "say", "announce", "verify",
             }
             self.assertTrue(
                 expected.issubset(commands_by_name),
