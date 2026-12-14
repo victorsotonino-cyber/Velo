@@ -36,6 +36,7 @@ class DataShopBot(commands.Bot):
             "datashop.cogs.configuration",
             "datashop.cogs.templane",
             "datashop.cogs.welcome",
+            "datashop.cogs.verification",
         ):
             await self.load_extension(extension)
             log.info("Módulo cargado: %s", extension)
