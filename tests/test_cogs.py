@@ -332,6 +332,7 @@ class CommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
                 "datashop.cogs.community",
                 "datashop.cogs.engagement",
                 "datashop.cogs.configuration",
+                "datashop.cogs.verification",
             ):
                 await bot.load_extension(extension)
 
