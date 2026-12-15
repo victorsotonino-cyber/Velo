@@ -1678,15 +1678,15 @@ class Store(commands.Cog):
         progress_bar = "🟩" * filled + "⬜" * (10 - filled)
         embed.add_field(
             name=f"{E['money_rain']} IMPORTE DEL VOUCH",
-            value=f"**\${amount:,.2f}**",
+            value=f"**${amount:,.2f}**",
             inline=True,
         )
         embed.add_field(
             name="🎯 PROGRESO DE LA META",
             value=(
                 f"{progress_bar}\n"
-                f"**\${total:,.2f} / \${goal:,.2f}** · **{percentage:.1f}%**\n"
-                f"Faltan **\${max(goal - total, 0):,.2f}** para alcanzar la meta."
+                f"**${total:,.2f} / ${goal:,.2f}** · **{percentage:.1f}%**\n"
+                f"Faltan **${max(goal - total, 0):,.2f}** para alcanzar la meta."
             ),
             inline=False,
         )
