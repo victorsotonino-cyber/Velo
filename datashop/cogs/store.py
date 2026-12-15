@@ -1662,16 +1662,24 @@ class Store(commands.Cog):
             value=product,
             inline=True,
         )
-        total = round(
+        fallback_total = round(
             sum(
-                float(row.get("amount", 0))
+                _safe_money(row.get("amount", 0))
                 for row in records
                 if isinstance(row, dict)
-                and isinstance(row.get("amount", 0), (int, float))
-                and math.isfinite(float(row.get("amount", 0)))
             ),
             2,
         )
+        settings = _settings(ctx)
+        total = round(
+            _safe_money(settings.get("vouch_total"), fallback_total - amount) + amount,
+            2,
+        )
+        settings["vouch_total"] = total
+        try:
+            set_guild_data("settings.json", ctx.guild.id, settings)
+        except RuntimeError:
+            log.exception("No se pudo actualizar el acumulado de vouches del servidor %s", ctx.guild.id)
         goal = 100.0
         percentage = total / goal * 100
         filled = min(10, round(min(percentage, 100) / 10))
