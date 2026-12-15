@@ -1598,10 +1598,11 @@ class Store(commands.Cog):
         ctx: commands.Context,
         buyer: discord.Member,
         product: str,
+        amount: float,
         *,
         details: str = "Sin detalles adicionales",
     ) -> None:
-        """Create a unique, auditable vouch and publish it to the configured channel."""
+        """Create a unique, auditable vouch and add its amount to the store goal."""
         if not _is_staff(ctx):
             await send_context(ctx, f"{E['alert']} Solo el personal autorizado puede registrar vouches.")
             return
@@ -1611,7 +1612,11 @@ class Store(commands.Cog):
         if not product:
             await send_context(ctx, f"{E['notice']} Escribe el nombre del producto.")
             return
+        if not math.isfinite(amount) or amount <= 0:
+            await send_context(ctx, f"{E['notice']} El importe debe ser un número mayor que $0.00.")
+            return
 
+        amount = round(amount, 2)
         records = get_guild_data("vouches.json", ctx.guild.id, [])
         if not isinstance(records, list):
             records = []
@@ -1622,6 +1627,7 @@ class Store(commands.Cog):
             "buyer_id": buyer.id,
             "buyer": str(buyer),
             "product": product,
+            "amount": amount,
             "details": details,
             "staff_id": ctx.author.id,
             "staff": str(ctx.author),
@@ -1655,6 +1661,34 @@ class Store(commands.Cog):
             name=f"{E['base']} PRODUCTO",
             value=product,
             inline=True,
+        )
+        total = round(
+            sum(
+                float(row.get("amount", 0))
+                for row in records
+                if isinstance(row, dict)
+                and isinstance(row.get("amount", 0), (int, float))
+                and math.isfinite(float(row.get("amount", 0)))
+            ),
+            2,
+        )
+        goal = 100.0
+        percentage = total / goal * 100
+        filled = min(10, round(min(percentage, 100) / 10))
+        progress_bar = "🟩" * filled + "⬜" * (10 - filled)
+        embed.add_field(
+            name=f"{E['money_rain']} IMPORTE DEL VOUCH",
+            value=f"**\${amount:,.2f}**",
+            inline=True,
+        )
+        embed.add_field(
+            name="🎯 PROGRESO DE LA META",
+            value=(
+                f"{progress_bar}\n"
+                f"**\${total:,.2f} / \${goal:,.2f}** · **{percentage:.1f}%**\n"
+                f"Faltan **\${max(goal - total, 0):,.2f}** para alcanzar la meta."
+            ),
+            inline=False,
         )
         embed.add_field(
             name=f"{E['typing']} DETALLES",
